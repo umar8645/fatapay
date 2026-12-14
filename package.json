@@ -1,7 +1,7 @@
 {
   "name": "fatapay",
   "version": "1.0.0",
-  "description": "Fatapay - Global VTU, Bills, Education & Identity Services Platform",
+  "description": "FataPay - Fast and Affordable Global VTU, Bills, Education and Identity Platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
