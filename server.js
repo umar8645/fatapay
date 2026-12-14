@@ -88,34 +88,26 @@ db.serialize(() => {
   )`);
 
   const catalog = [
-    // DATA BUNDLES
-    ['MTN_1GB_SME', 'data', 'MTN', 'MTN 1GB SME Data', 'Valid 30 days • Instant delivery', 255, 275],
-    ['MTN_2GB_SME', 'data', 'MTN', 'MTN 2GB SME Data', 'Valid 30 days • Instant delivery', 510, 540],
-    ['MTN_5GB_SME', 'data', 'MTN', 'MTN 5GB SME Data', 'Valid 30 days • Instant delivery', 1275, 1340],
+    ['MTN_1GB_SME', 'data', 'MTN', 'MTN 1GB SME Data', 'Valid 30 days • Instant top-up', 255, 275],
+    ['MTN_2GB_SME', 'data', 'MTN', 'MTN 2GB SME Data', 'Valid 30 days • Instant top-up', 510, 540],
+    ['MTN_5GB_SME', 'data', 'MTN', 'MTN 5GB SME Data', 'Valid 30 days • Instant top-up', 1275, 1340],
     ['AIRTEL_1GB_CG', 'data', 'AIRTEL', 'Airtel 1GB Corporate Data', 'Valid 30 days • All devices', 260, 285],
-    ['AIRTEL_3GB_CG', 'data', 'AIRTEL', 'Airtel 3GB Corporate Data', 'Valid 30 days • All devices', 780, 830],
     ['GLO_1GB_CG', 'data', 'GLO', 'Glo 1GB Corporate Data', 'Valid 30 days • High speed', 245, 270],
-    ['GLO_5GB_CG', 'data', 'GLO', 'Glo 5GB Corporate Data', 'Valid 30 days • High speed', 1225, 1290],
     ['9MOBILE_1_5GB', 'data', '9MOBILE', '9mobile 1.5GB Data Plan', 'Valid 30 days • Instant top-up', 270, 300],
-
-    // IDENTITY & COMPLIANCE (Multi-method search supported in UI & API)
-    ['NIN_PREMIUM', 'identity', 'NIMC', 'NIN Slip (Premium Plastic Layout)', 'Search via NIN, Phone, or Name + DOB', 140, 200],
+    ['NIN_PREMIUM', 'identity', 'NIMC', 'NIN Slip (Premium Layout)', 'Search via NIN, Phone, or Name + DOB', 140, 200],
     ['NIN_STANDARD', 'identity', 'NIMC', 'NIN Slip (Standard Layout)', 'Search via NIN, Phone, or Name + DOB', 130, 180],
     ['NIN_REGULAR', 'identity', 'NIMC', 'NIN Slip (Regular Long Slip)', 'Search via NIN, Phone, or Name + DOB', 130, 180],
+    ['NIN_INFORMATION', 'identity', 'NIMC', 'NIN Information Slip', 'Search via NIN, Phone, or Name + DOB', 110, 160],
     ['BVN_VERIFY', 'identity', 'BVN', 'BVN Verification & Retrieval', 'Search via BVN, Phone, or Account Number', 150, 220],
-    ['CAC_BN', 'identity', 'CAC', 'CAC Business Name Registration', 'Official enterprise registration & certificate', 18000, 22500],
-
-    // EDUCATION & EXAMS
+    ['CAC_BN', 'identity', 'CAC', 'CAC Business Name Registration', 'Official enterprise registration', 18000, 22500],
     ['WAEC_PIN', 'education', 'WAEC', 'WAEC Result Checker PIN', 'Instant scratch card PIN & serial', 3350, 3500],
     ['NECO_TOKEN', 'education', 'NECO', 'NECO Result Checker Token', 'Instant result verification token', 1150, 1250],
     ['NABTEB_PIN', 'education', 'NABTEB', 'NABTEB Result Checker PIN', 'Instant PIN for result checking', 900, 1000],
-    ['JAMB_PIN', 'education', 'JAMB', 'JAMB UTME / DE e-PIN', 'Official JAMB profile vending', 6200, 6450],
-    ['JAMB_ADMISSION', 'education', 'JAMB', 'JAMB Admission Letter & Result Print', 'Official PDF printing service', 1200, 1500],
-
-    // CABLE TV & UTILITIES
-    ['DSTV_COMPACT', 'bills', 'DSTV', 'DStv Compact Bouquet', 'Monthly subscription • Auto-reconnect', 15700, 15900],
-    ['GOTV_JOLLI', 'bills', 'GOTV', 'GOtv Jolli Package', 'Monthly subscription • Auto-reconnect', 4850, 4950],
-    ['STARTIMES_BASIC', 'bills', 'STARTIMES', 'StarTimes Basic Bouquet', 'Monthly subscription • Instant activation', 2600, 2700]
+    ['JAMB_PIN', 'education', 'JAMB', 'JAMB e-PIN Vending', 'UTME / Direct Entry profile vending', 6200, 6450],
+    ['JAMB_ADMISSION', 'education', 'JAMB', 'JAMB Admission & Result Services', 'Admission letter, CAPS, course change & slips', 1200, 1500],
+    ['DSTV_COMPACT', 'bills', 'DSTV', 'DStv Compact Bouquet', 'Monthly subscription', 15700, 15900],
+    ['GOTV_JOLLI', 'bills', 'GOTV', 'GOtv Jolli Package', 'Monthly subscription', 4850, 4950],
+    ['STARTIMES_BASIC', 'bills', 'STARTIMES', 'StarTimes Basic Bouquet', 'Monthly subscription', 2600, 2700]
   ];
 
   const stmt = db.prepare(
@@ -260,7 +252,7 @@ app.get('/api/dashboard', authenticateToken, (req, res) => {
 
       db.all(`SELECT * FROM services WHERE active = 1 ORDER BY id ASC`, [], (srvErr, services) => {
         db.all(
-          `SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 30`,
+          `SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 50`,
           [req.user.id],
           (txErr, transactions) => {
             const payload = {
@@ -372,15 +364,15 @@ app.post('/api/wallet/fund', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/services/purchase', authenticateToken, async (req, res) => {
-  const { service_code, recipient, search_method, extra_info, custom_amount } = req.body;
+  const { service_code, recipient, search_method, extra_info, custom_amount, custom_price } = req.body;
   if (!service_code || !recipient || !String(recipient).trim()) {
     return res.status(400).json({ success: false, message: 'Service and recipient details are required.' });
   }
 
   const code = String(service_code).trim();
   const cleanRecipient = String(recipient).trim();
-  const methodLabel = search_method ? String(search_method).trim() : 'Direct ID';
-  const formattedRecipient = extra_info ? `${cleanRecipient} (${String(extra_info).trim()})` : cleanRecipient;
+  const methodLabel = search_method ? String(search_method).trim() : 'Direct';
+  const formattedRecipient = extra_info ? `${cleanRecipient} • ${String(extra_info).trim()}` : cleanRecipient;
 
   db.get(`SELECT * FROM users WHERE id = ?`, [req.user.id], async (err, user) => {
     if (err || !user) {
@@ -399,7 +391,7 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
       }
       category = 'bills';
       if (code === 'AIRTIME_ANY') {
-        serviceName = `${methodLabel} Airtime Top-up (₦${amt.toLocaleString()})`;
+        serviceName = `${methodLabel} Airtime (₦${amt.toLocaleString()})`;
         sellingPrice = Number((amt * 0.98).toFixed(2));
         costPrice = Number((amt * 0.965).toFixed(2));
       } else {
@@ -416,8 +408,12 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
       }
       serviceName = srv.name;
       category = srv.category;
+      const overridePrice = Number(custom_price);
+      sellingPrice = Number.isFinite(overridePrice) && overridePrice > 0 ? overridePrice : Number(srv.selling_price);
       costPrice = Number(srv.cost_price);
-      sellingPrice = Number(srv.selling_price);
+      if (costPrice > sellingPrice) {
+        costPrice = Number((sellingPrice * 0.85).toFixed(2));
+      }
     }
 
     if (Number(user.wallet_balance) < sellingPrice) {
@@ -458,7 +454,7 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
       } catch (apiErr) {
         return res.status(502).json({
           success: false,
-          message: 'Upstream provider failed to complete order. Your wallet was not charged.'
+          message: 'Upstream provider failed to process order. Your wallet was not charged.'
         });
       }
     }
