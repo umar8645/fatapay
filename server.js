@@ -26,8 +26,8 @@ const authLimiter = rateLimit({
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 250,
-  message: { success: false, message: 'Rate limit exceeded. Please slow down.' }
+  max: 300,
+  message: { success: false, message: 'Too many requests. Please slow down.' }
 });
 
 app.use('/api/auth/', authLimiter);
@@ -37,7 +37,7 @@ const db = new sqlite3.Database('./fatapay.sqlite', (err) => {
   if (err) {
     console.error('Database connection failed:', err.message);
   } else {
-    console.log('Connected to FataPay database.');
+    console.log('FataPay database connected.');
   }
 });
 
@@ -51,6 +51,7 @@ db.serialize(() => {
     phone TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     wallet_balance REAL DEFAULT 0.0,
+    usd_balance REAL DEFAULT 0.0,
     referral_code TEXT UNIQUE NOT NULL,
     referred_by TEXT,
     role TEXT DEFAULT 'user',
@@ -64,9 +65,11 @@ db.serialize(() => {
     category TEXT NOT NULL,
     service_name TEXT NOT NULL,
     recipient TEXT NOT NULL,
+    search_method TEXT,
     cost_price REAL NOT NULL,
     selling_price REAL NOT NULL,
     profit REAL NOT NULL,
+    provider_ref TEXT,
     status TEXT DEFAULT 'completed',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(user_id) REFERENCES users(id)
@@ -76,31 +79,50 @@ db.serialize(() => {
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     code TEXT UNIQUE NOT NULL,
     category TEXT NOT NULL,
+    brand TEXT NOT NULL,
     name TEXT NOT NULL,
+    description TEXT,
     cost_price REAL NOT NULL,
     selling_price REAL NOT NULL,
     active INTEGER DEFAULT 1
   )`);
 
-  const defaultServices = [
-    ['MTN_1GB_SME', 'data', 'MTN 1GB SME Data (30 Days)', 255, 270],
-    ['MTN_2GB_SME', 'data', 'MTN 2GB SME Data (30 Days)', 510, 535],
-    ['AIRTEL_1GB', 'data', 'Airtel 1GB Corporate Data', 260, 280],
-    ['GLO_1GB', 'data', 'Glo 1GB Corporate Data', 245, 265],
-    ['9MOBILE_1GB', 'data', '9mobile 1GB Data', 180, 200],
-    ['WAEC_PIN', 'education', 'WAEC Result Checker PIN', 3350, 3500],
-    ['NECO_TOKEN', 'education', 'NECO Result Checker Token', 1150, 1250],
-    ['JAMB_PIN', 'education', 'JAMB e-PIN Vending', 6200, 6400],
-    ['NIN_PREMIUM', 'identity', 'NIN Verification (Premium Slip)', 140, 200],
-    ['NIN_STANDARD', 'identity', 'NIN Verification (Standard Slip)', 130, 180],
-    ['BVN_VERIFY', 'identity', 'BVN Verification & Retrieval', 150, 220],
-    ['CAC_BN', 'identity', 'CAC Business Name Registration', 18000, 22000]
+  const catalog = [
+    // DATA BUNDLES
+    ['MTN_1GB_SME', 'data', 'MTN', 'MTN 1GB SME Data', 'Valid 30 days • Instant delivery', 255, 275],
+    ['MTN_2GB_SME', 'data', 'MTN', 'MTN 2GB SME Data', 'Valid 30 days • Instant delivery', 510, 540],
+    ['MTN_5GB_SME', 'data', 'MTN', 'MTN 5GB SME Data', 'Valid 30 days • Instant delivery', 1275, 1340],
+    ['AIRTEL_1GB_CG', 'data', 'AIRTEL', 'Airtel 1GB Corporate Data', 'Valid 30 days • All devices', 260, 285],
+    ['AIRTEL_3GB_CG', 'data', 'AIRTEL', 'Airtel 3GB Corporate Data', 'Valid 30 days • All devices', 780, 830],
+    ['GLO_1GB_CG', 'data', 'GLO', 'Glo 1GB Corporate Data', 'Valid 30 days • High speed', 245, 270],
+    ['GLO_5GB_CG', 'data', 'GLO', 'Glo 5GB Corporate Data', 'Valid 30 days • High speed', 1225, 1290],
+    ['9MOBILE_1_5GB', 'data', '9MOBILE', '9mobile 1.5GB Data Plan', 'Valid 30 days • Instant top-up', 270, 300],
+
+    // IDENTITY & COMPLIANCE (Multi-method search supported in UI & API)
+    ['NIN_PREMIUM', 'identity', 'NIMC', 'NIN Slip (Premium Plastic Layout)', 'Search via NIN, Phone, or Name + DOB', 140, 200],
+    ['NIN_STANDARD', 'identity', 'NIMC', 'NIN Slip (Standard Layout)', 'Search via NIN, Phone, or Name + DOB', 130, 180],
+    ['NIN_REGULAR', 'identity', 'NIMC', 'NIN Slip (Regular Long Slip)', 'Search via NIN, Phone, or Name + DOB', 130, 180],
+    ['BVN_VERIFY', 'identity', 'BVN', 'BVN Verification & Retrieval', 'Search via BVN, Phone, or Account Number', 150, 220],
+    ['CAC_BN', 'identity', 'CAC', 'CAC Business Name Registration', 'Official enterprise registration & certificate', 18000, 22500],
+
+    // EDUCATION & EXAMS
+    ['WAEC_PIN', 'education', 'WAEC', 'WAEC Result Checker PIN', 'Instant scratch card PIN & serial', 3350, 3500],
+    ['NECO_TOKEN', 'education', 'NECO', 'NECO Result Checker Token', 'Instant result verification token', 1150, 1250],
+    ['NABTEB_PIN', 'education', 'NABTEB', 'NABTEB Result Checker PIN', 'Instant PIN for result checking', 900, 1000],
+    ['JAMB_PIN', 'education', 'JAMB', 'JAMB UTME / DE e-PIN', 'Official JAMB profile vending', 6200, 6450],
+    ['JAMB_ADMISSION', 'education', 'JAMB', 'JAMB Admission Letter & Result Print', 'Official PDF printing service', 1200, 1500],
+
+    // CABLE TV & UTILITIES
+    ['DSTV_COMPACT', 'bills', 'DSTV', 'DStv Compact Bouquet', 'Monthly subscription • Auto-reconnect', 15700, 15900],
+    ['GOTV_JOLLI', 'bills', 'GOTV', 'GOtv Jolli Package', 'Monthly subscription • Auto-reconnect', 4850, 4950],
+    ['STARTIMES_BASIC', 'bills', 'STARTIMES', 'StarTimes Basic Bouquet', 'Monthly subscription • Instant activation', 2600, 2700]
   ];
 
   const stmt = db.prepare(
-    `INSERT OR IGNORE INTO services (code, category, name, cost_price, selling_price) VALUES (?, ?, ?, ?, ?)`
+    `INSERT OR IGNORE INTO services (code, category, brand, name, description, cost_price, selling_price)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
   );
-  defaultServices.forEach((srv) => stmt.run(srv));
+  catalog.forEach((item) => stmt.run(item));
   stmt.finalize();
 });
 
@@ -110,7 +132,6 @@ function authenticateToken(req, res, next) {
   if (!token) {
     return res.status(401).json({ success: false, message: 'Authentication required.' });
   }
-
   jwt.verify(token, JWT_SECRET, (err, decoded) => {
     if (err) {
       return res.status(403).json({ success: false, message: 'Invalid or expired session token.' });
@@ -121,29 +142,51 @@ function authenticateToken(req, res, next) {
 }
 
 function generateReferralCode(name) {
-  const clean = name.replace(/[^a-zA-Z]/g, '').substring(0, 4).toUpperCase() || 'FATA';
-  const digits = Math.floor(1000 + Math.random() * 9000);
-  return `${clean}${digits}`;
+  const prefix = name.replace(/[^a-zA-Z]/g, '').substring(0, 4).toUpperCase() || 'FATA';
+  const suffix = Math.floor(1000 + Math.random() * 9000);
+  return `${prefix}${suffix}`;
+}
+
+function hasLivePaystackKey() {
+  return Boolean(
+    process.env.PAYSTACK_SECRET_KEY &&
+      !process.env.PAYSTACK_SECRET_KEY.includes('your_paystack') &&
+      process.env.PAYSTACK_SECRET_KEY.trim().length > 10
+  );
+}
+
+function hasLiveVtuProvider() {
+  return Boolean(
+    process.env.VTU_API_BASE_URL &&
+      process.env.VTU_API_KEY &&
+      !process.env.VTU_API_BASE_URL.includes('your-vtu-provider') &&
+      !process.env.VTU_API_KEY.includes('your_vtu')
+  );
 }
 
 app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'ok', service: 'FataPay' });
+  res.status(200).json({
+    status: 'ok',
+    service: 'FataPay',
+    paystackConfigured: hasLivePaystackKey(),
+    vtuProviderConfigured: hasLiveVtuProvider()
+  });
 });
 
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { full_name, email, phone, password, referred_by } = req.body;
     if (!full_name || !email || !phone || !password) {
-      return res.status(400).json({ success: false, message: 'Please fill in all required fields.' });
+      return res.status(400).json({ success: false, message: 'Please complete all required fields.' });
     }
     if (String(password).length < 6) {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
     }
 
+    const cleanName = String(full_name).trim();
     const normalizedEmail = String(email).toLowerCase().trim();
     const cleanPhone = String(phone).trim();
-    const cleanName = String(full_name).trim();
-    const cleanRefBy = referred_by ? String(referred_by).trim().toUpperCase() : null;
+    const cleanRef = referred_by ? String(referred_by).trim().toUpperCase() : null;
 
     const password_hash = await bcrypt.hash(String(password), 12);
     const referral_code = generateReferralCode(cleanName);
@@ -155,7 +198,7 @@ app.post('/api/auth/register', async (req, res) => {
     db.run(
       `INSERT INTO users (full_name, email, phone, password_hash, referral_code, referred_by, role)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [cleanName, normalizedEmail, cleanPhone, password_hash, referral_code, cleanRefBy, role],
+      [cleanName, normalizedEmail, cleanPhone, password_hash, referral_code, cleanRef, role],
       function (err) {
         if (err) {
           return res.status(400).json({
@@ -170,7 +213,7 @@ app.post('/api/auth/register', async (req, res) => {
         );
         return res.status(201).json({
           success: true,
-          message: 'FataPay account created successfully.',
+          message: 'Account created successfully.',
           token
         });
       }
@@ -191,9 +234,8 @@ app.post('/api/auth/login', (req, res) => {
     if (err || !user) {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
-
-    const isMatch = await bcrypt.compare(String(password), user.password_hash);
-    if (!isMatch) {
+    const valid = await bcrypt.compare(String(password), user.password_hash);
+    if (!valid) {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
@@ -208,41 +250,42 @@ app.post('/api/auth/login', (req, res) => {
 
 app.get('/api/dashboard', authenticateToken, (req, res) => {
   db.get(
-    `SELECT id, full_name, email, phone, wallet_balance, referral_code, referred_by, role, created_at
+    `SELECT id, full_name, email, phone, wallet_balance, usd_balance, referral_code, referred_by, role, created_at
      FROM users WHERE id = ?`,
     [req.user.id],
     (err, user) => {
       if (err || !user) {
-        return res.status(404).json({ success: false, message: 'User account not found.' });
+        return res.status(404).json({ success: false, message: 'User profile not found.' });
       }
 
       db.all(`SELECT * FROM services WHERE active = 1 ORDER BY id ASC`, [], (srvErr, services) => {
         db.all(
-          `SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 25`,
+          `SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 30`,
           [req.user.id],
           (txErr, transactions) => {
+            const payload = {
+              success: true,
+              user,
+              services: services || [],
+              transactions: transactions || [],
+              config: {
+                paystackConfigured: hasLivePaystackKey(),
+                vtuProviderConfigured: hasLiveVtuProvider()
+              }
+            };
+
             if (user.role === 'admin') {
               db.get(
                 `SELECT COALESCE(SUM(profit), 0) AS total_profit, COUNT(*) AS total_tx
                  FROM transactions WHERE status = 'completed'`,
                 [],
                 (statErr, stats) => {
-                  return res.json({
-                    success: true,
-                    user,
-                    services: services || [],
-                    transactions: transactions || [],
-                    adminStats: stats || { total_profit: 0, total_tx: 0 }
-                  });
+                  payload.adminStats = stats || { total_profit: 0, total_tx: 0 };
+                  return res.json(payload);
                 }
               );
             } else {
-              return res.json({
-                success: true,
-                user,
-                services: services || [],
-                transactions: transactions || []
-              });
+              return res.json(payload);
             }
           }
         );
@@ -253,31 +296,38 @@ app.get('/api/dashboard', authenticateToken, (req, res) => {
 
 app.post('/api/wallet/fund', authenticateToken, async (req, res) => {
   const numAmount = Number(req.body.amount);
-  const paymentRef = req.body.payment_reference ? String(req.body.payment_reference).trim() : null;
+  const paymentRef = req.body.payment_reference ? String(req.body.payment_reference).trim() : '';
 
   if (!Number.isFinite(numAmount) || numAmount < 100) {
-    return res.status(400).json({ success: false, message: 'Minimum wallet top-up is ₦100.' });
+    return res.status(400).json({ success: false, message: 'Minimum funding amount is ₦100.' });
   }
 
-  const ref = paymentRef || `FP-FUND-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  let verifiedAmount = numAmount;
+  let providerRef = paymentRef || `FP-FUND-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-  if (process.env.PAYSTACK_SECRET_KEY && !process.env.PAYSTACK_SECRET_KEY.includes('your_paystack')) {
+  if (hasLivePaystackKey()) {
     if (!paymentRef) {
-      return res.status(400).json({ success: false, message: 'Payment reference is required for verification.' });
+      return res.status(400).json({
+        success: false,
+        message: 'A valid Paystack payment reference is required.'
+      });
     }
     try {
       const verifyRes = await axios.get(
         `https://api.paystack.co/transaction/verify/${encodeURIComponent(paymentRef)}`,
         {
-          headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }
+          headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY.trim()}` },
+          timeout: 15000
         }
       );
-      const txData = verifyRes.data && verifyRes.data.data;
-      if (!txData || txData.status !== 'success') {
-        return res.status(400).json({ success: false, message: 'Payment verification failed.' });
+      const tx = verifyRes.data && verifyRes.data.data;
+      if (!tx || tx.status !== 'success') {
+        return res.status(400).json({ success: false, message: 'Paystack verification failed.' });
       }
+      verifiedAmount = Number((Number(tx.amount) / 100).toFixed(2));
+      providerRef = tx.reference || paymentRef;
     } catch (e) {
-      return res.status(400).json({ success: false, message: 'Unable to verify payment with provider.' });
+      return res.status(502).json({ success: false, message: 'Unable to verify payment with Paystack.' });
     }
   }
 
@@ -285,17 +335,17 @@ app.post('/api/wallet/fund', authenticateToken, async (req, res) => {
     db.run('BEGIN IMMEDIATE TRANSACTION');
     db.run(
       `UPDATE users SET wallet_balance = ROUND(wallet_balance + ?, 2) WHERE id = ?`,
-      [numAmount, req.user.id],
+      [verifiedAmount, req.user.id],
       function (updErr) {
         if (updErr) {
           db.run('ROLLBACK');
-          return res.status(500).json({ success: false, message: 'Failed to credit wallet.' });
+          return res.status(500).json({ success: false, message: 'Wallet credit failed.' });
         }
 
         db.run(
-          `INSERT INTO transactions (user_id, reference, category, service_name, recipient, cost_price, selling_price, profit, status)
-           VALUES (?, ?, 'wallet', 'Wallet Funding', 'FataPay Wallet', ?, ?, 0, 'completed')`,
-          [req.user.id, ref, numAmount, numAmount],
+          `INSERT INTO transactions (user_id, reference, category, service_name, recipient, search_method, cost_price, selling_price, profit, provider_ref, status)
+           VALUES (?, ?, 'wallet', 'Wallet Funding', 'FataPay NGN Wallet', 'Gateway', ?, ?, 0, ?, 'completed')`,
+          [req.user.id, providerRef, verifiedAmount, verifiedAmount, providerRef],
           function (insErr) {
             if (insErr) {
               db.run('ROLLBACK');
@@ -304,8 +354,15 @@ app.post('/api/wallet/fund', authenticateToken, async (req, res) => {
             db.run('COMMIT');
             return res.json({
               success: true,
-              message: `₦${numAmount.toLocaleString('en-NG', { minimumFractionDigits: 2 })} added to your wallet.`,
-              reference: ref
+              message: `₦${verifiedAmount.toLocaleString('en-NG', { minimumFractionDigits: 2 })} credited to wallet.`,
+              transaction: {
+                reference: providerRef,
+                service_name: 'Wallet Funding',
+                recipient: 'FataPay NGN Wallet',
+                search_method: 'Gateway',
+                amount: verifiedAmount,
+                status: 'completed'
+              }
             });
           }
         );
@@ -315,13 +372,15 @@ app.post('/api/wallet/fund', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/services/purchase', authenticateToken, async (req, res) => {
-  const { service_code, recipient, custom_amount } = req.body;
+  const { service_code, recipient, search_method, extra_info, custom_amount } = req.body;
   if (!service_code || !recipient || !String(recipient).trim()) {
     return res.status(400).json({ success: false, message: 'Service and recipient details are required.' });
   }
 
-  const cleanRecipient = String(recipient).trim();
   const code = String(service_code).trim();
+  const cleanRecipient = String(recipient).trim();
+  const methodLabel = search_method ? String(search_method).trim() : 'Direct ID';
+  const formattedRecipient = extra_info ? `${cleanRecipient} (${String(extra_info).trim()})` : cleanRecipient;
 
   db.get(`SELECT * FROM users WHERE id = ?`, [req.user.id], async (err, user) => {
     if (err || !user) {
@@ -333,19 +392,19 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
     let costPrice = 0;
     let sellingPrice = 0;
 
-    if (code === 'AIRTIME_ANY' || code === 'ELECTRICITY_BILL') {
+    if (code === 'AIRTIME_ANY' || code === 'ELECTRICITY_ANY') {
       const amt = Number(custom_amount);
       if (!Number.isFinite(amt) || amt < 50) {
-        return res.status(400).json({ success: false, message: 'Amount must be at least ₦50.' });
+        return res.status(400).json({ success: false, message: 'Enter an amount of at least ₦50.' });
       }
       category = 'bills';
       if (code === 'AIRTIME_ANY') {
-        serviceName = `Airtime Top-up (₦${amt.toLocaleString()})`;
+        serviceName = `${methodLabel} Airtime Top-up (₦${amt.toLocaleString()})`;
         sellingPrice = Number((amt * 0.98).toFixed(2));
         costPrice = Number((amt * 0.965).toFixed(2));
       } else {
-        serviceName = `Electricity Bill (₦${amt.toLocaleString()})`;
-        sellingPrice = Number((amt + 20).toFixed(2));
+        serviceName = `${methodLabel} Electricity (₦${amt.toLocaleString()})`;
+        sellingPrice = Number((amt + 25).toFixed(2));
         costPrice = Number(amt.toFixed(2));
       }
     } else {
@@ -361,20 +420,45 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
       sellingPrice = Number(srv.selling_price);
     }
 
-    const profit = Number((sellingPrice - costPrice).toFixed(2));
-    const ref = `FP-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    if (Number(user.wallet_balance) < sellingPrice) {
+      return res.status(400).json({
+        success: false,
+        message: `Insufficient wallet balance. Required: ₦${sellingPrice.toLocaleString('en-NG', { minimumFractionDigits: 2 })}.`
+      });
+    }
 
-    if (process.env.VTU_API_KEY && !process.env.VTU_API_KEY.includes('your_vtu')) {
+    const ref = `FP-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const profit = Number((sellingPrice - costPrice).toFixed(2));
+    let providerRef = ref;
+
+    if (hasLiveVtuProvider()) {
       try {
-        await axios.post(
-          `${process.env.VTU_API_BASE_URL}/vend`,
-          { service_code: code, recipient: cleanRecipient, reference: ref, amount: sellingPrice },
-          { headers: { Authorization: `Bearer ${process.env.VTU_API_KEY}` } }
+        const baseUrl = process.env.VTU_API_BASE_URL.trim().replace(/\/+$/, '');
+        const apiRes = await axios.post(
+          `${baseUrl}/vend`,
+          {
+            service_code: code,
+            search_method: methodLabel,
+            recipient: cleanRecipient,
+            extra_info: extra_info || '',
+            amount: sellingPrice,
+            reference: ref
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${process.env.VTU_API_KEY.trim()}`,
+              'Content-Type': 'application/json'
+            },
+            timeout: 20000
+          }
         );
+        if (apiRes.data && apiRes.data.reference) {
+          providerRef = String(apiRes.data.reference);
+        }
       } catch (apiErr) {
         return res.status(502).json({
           success: false,
-          message: 'Upstream provider failed to process order. No funds were deducted.'
+          message: 'Upstream provider failed to complete order. Your wallet was not charged.'
         });
       }
     }
@@ -388,16 +472,13 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
         function (updErr) {
           if (updErr || this.changes === 0) {
             db.run('ROLLBACK');
-            return res.status(400).json({
-              success: false,
-              message: `Insufficient wallet balance. Required: ₦${sellingPrice.toLocaleString('en-NG', { minimumFractionDigits: 2 })}.`
-            });
+            return res.status(400).json({ success: false, message: 'Insufficient wallet balance.' });
           }
 
           db.run(
-            `INSERT INTO transactions (user_id, reference, category, service_name, recipient, cost_price, selling_price, profit, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'completed')`,
-            [user.id, ref, category, serviceName, cleanRecipient, costPrice, sellingPrice, profit],
+            `INSERT INTO transactions (user_id, reference, category, service_name, recipient, search_method, cost_price, selling_price, profit, provider_ref, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')`,
+            [user.id, ref, category, serviceName, formattedRecipient, methodLabel, costPrice, sellingPrice, profit, providerRef],
             function (insErr) {
               if (insErr) {
                 db.run('ROLLBACK');
@@ -406,8 +487,16 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
               db.run('COMMIT');
               return res.json({
                 success: true,
-                message: `${serviceName} completed for ${cleanRecipient}.`,
-                reference: ref
+                message: `${serviceName} completed successfully.`,
+                transaction: {
+                  reference: ref,
+                  provider_ref: providerRef,
+                  service_name: serviceName,
+                  recipient: formattedRecipient,
+                  search_method: methodLabel,
+                  amount: sellingPrice,
+                  status: 'completed'
+                }
               });
             }
           );
