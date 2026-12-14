@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FataPay — Global VTU, Bills, Exam PINs & Multi-Method Identity Verification</title>
+  <title>FataPay — Global VTU, Bills, JAMB, Exam PINs & Multi-Method Identity</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -129,183 +129,252 @@
     <footer class="mt-6 text-center text-xs text-white/75">© 2026 Fata. All rights reserved.</footer>
   </div>
 
-  <!-- MAIN DASHBOARD SCREEN -->
+  <!-- DASHBOARD SCREEN -->
   <div id="dashboard-screen" class="hidden flex-1 flex flex-col">
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3.5">
+    <!-- Top Bar with Hamburger Menu (☰) -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
       <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <span class="fatapay-logo h-9 w-9 rounded-xl flex items-center justify-center text-white font-extrabold text-lg">F</span>
-          <span class="text-xl font-extrabold tracking-tight text-slate-900">Fata<span class="text-teal-600">Pay</span></span>
-          <span id="gateway-badge" class="hidden sm:inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700"></span>
-        </div>
         <div class="flex items-center gap-3">
-          <span id="nav-user" class="hidden sm:inline text-sm font-semibold text-slate-700"></span>
-          <button type="button" onclick="loadDashboard()" class="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200 transition">Refresh</button>
-          <button type="button" onclick="logout()" class="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 transition">Logout</button>
+          <button type="button" onclick="toggleSidebar()" aria-label="Open menu" class="h-10 w-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-lg font-bold text-slate-800 transition">
+            ☰
+          </button>
+          <button type="button" onclick="navigateTo('overview')" class="flex items-center gap-2">
+            <span class="fatapay-logo h-9 w-9 rounded-xl flex items-center justify-center text-white font-extrabold text-lg">F</span>
+            <span class="text-xl font-extrabold tracking-tight text-slate-900">Fata<span class="text-teal-600">Pay</span></span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="loadDashboard()" title="Refresh" class="h-10 w-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-sm font-bold text-slate-700">
+            🔔
+          </button>
+          <button type="button" onclick="navigateTo('profile')" class="flex items-center gap-2 rounded-full bg-indigo-600 pl-3 pr-1 py-1 text-white text-xs font-extrabold shadow">
+            <span id="nav-user-name" class="hidden sm:inline">User</span>
+            <span id="nav-user-badge" class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center text-sm font-extrabold">U</span>
+          </button>
         </div>
       </div>
     </header>
 
+    <!-- Slide-out Navigation Drawer -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 hidden bg-slate-950/50 backdrop-blur-xs"></div>
+    <aside id="sidebar-drawer" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[82vw] bg-gradient-to-b from-indigo-700 via-indigo-800 to-slate-900 text-white shadow-2xl transform -translate-x-full transition-transform duration-200 overflow-y-auto p-4 flex flex-col justify-between">
+      <div class="space-y-1">
+        <div class="flex items-center justify-between pb-3 mb-2 border-b border-white/15">
+          <div class="flex items-center gap-2">
+            <span class="fatapay-logo h-8 w-8 rounded-lg flex items-center justify-center font-extrabold text-sm">F</span>
+            <span class="font-extrabold text-base">FataPay Menu</span>
+          </div>
+          <button type="button" onclick="toggleSidebar(false)" class="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold">✕</button>
+        </div>
+
+        <button type="button" onclick="navigateTo('overview')" class="w-full rounded-xl bg-white text-indigo-900 px-3.5 py-2.5 text-left text-sm font-extrabold flex items-center gap-2.5 shadow">
+          <span>⊞</span><span>Dashboard</span>
+        </button>
+
+        <button type="button" onclick="navigateTo('profile')" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+          <span>👤</span><span>Profile</span>
+        </button>
+
+        <button type="button" onclick="openFundModal(); toggleSidebar(false);" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+          <span>💳</span><span>Wallet</span>
+        </button>
+
+        <!-- Expandable All Services Submenu -->
+        <div>
+          <button type="button" onclick="toggleServicesSubmenu()" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center justify-between">
+            <span class="flex items-center gap-2.5"><span>❖</span><span>All Services</span></span>
+            <span id="services-chevron">▾</span>
+          </button>
+          <div id="services-submenu" class="mt-1 ml-4 pl-3 border-l border-white/25 space-y-1 text-xs">
+            <button type="button" onclick="launchService('NIN_SLIP')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NIN Verification & Slips</button>
+            <button type="button" onclick="launchService('RETRIEVE_NIN')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Retrieve Lost NIN Number</button>
+            <button type="button" onclick="launchService('BVN_LOOKUP')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• BVN Verification & Details</button>
+            <button type="button" onclick="launchService('RETRIEVE_BVN')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Retrieve BVN Number</button>
+            <button type="button" onclick="launchService('DIRECT_DATA')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Direct Data</button>
+            <button type="button" onclick="launchService('AIRTIME_TOPUP')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Airtime</button>
+            <button type="button" onclick="launchService('ELECTRICITY_BILL')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Electricity Bill</button>
+            <button type="button" onclick="launchService('TV_SUB')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• TV Subscription</button>
+            <button type="button" onclick="launchService('WAEC_CHECKER')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• WAEC Result Checker</button>
+            <button type="button" onclick="launchService('WAEC_GCE')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• WAEC GCE</button>
+            <button type="button" onclick="launchService('WAEC_NYSC')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• WAEC Verification (NYSC)</button>
+            <button type="button" onclick="launchService('NECO_CHECKER')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NECO Result Checker</button>
+            <button type="button" onclick="launchService('NECO_TOKEN')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NECO e-Verification Token</button>
+            <button type="button" onclick="launchService('NECO_PDF')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NECO e-Verification + PDF</button>
+            <button type="button" onclick="launchService('NABTEB_CHECKER')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NABTEB Result Checker</button>
+            <button type="button" onclick="launchService('NABTEB_GCE')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NABTEB GCE</button>
+            <button type="button" onclick="launchService('NBAIS_CHECKER')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NBAIS Result Checker</button>
+            <button type="button" onclick="launchService('JAMB_PIN')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB PIN Vending</button>
+            <button type="button" onclick="launchService('JAMB_COURSE')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Change Of Course</button>
+            <button type="button" onclick="launchService('JAMB_CAPS')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB CAPS</button>
+            <button type="button" onclick="launchService('JAMB_UPLOAD')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB Upload Only</button>
+            <button type="button" onclick="launchService('JAMB_UPLOAD_VC')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB Upload + Verification Code</button>
+            <button type="button" onclick="launchService('JAMB_ADMISSION')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB Admission Letter</button>
+            <button type="button" onclick="launchService('JAMB_RESULT')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Original JAMB Result</button>
+            <button type="button" onclick="launchService('JAMB_REPRINT')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB Re-Printing Services</button>
+            <button type="button" onclick="launchService('CAC_REG')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• CAC Business Registration</button>
+          </div>
+        </div>
+
+        <button type="button" onclick="navigateTo('transactions')" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+          <span>☰</span><span>Transactions</span>
+        </button>
+
+        <button type="button" onclick="navigateTo('transactions')" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+          <span>🛍</span><span>My Orders</span>
+        </button>
+
+        <button type="button" onclick="showToast('FataPay Support Desk: Available 24/7 inside your portal.'); toggleSidebar(false);" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+          <span>🎧</span><span>Support</span>
+        </button>
+
+        <button type="button" onclick="showToast('Select a service card, choose your search method & plan, then enter details.'); toggleSidebar(false);" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+          <span>?</span><span>F.A.Q</span>
+        </button>
+      </div>
+
+      <div class="pt-4 mt-4 border-t border-white/15">
+        <button type="button" onclick="logout()" class="w-full rounded-xl bg-white/10 hover:bg-rose-500/30 px-3.5 py-2.5 text-left text-sm font-bold flex items-center gap-2.5">
+          <span>↪</span><span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
     <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
       <!-- Admin Revenue Card -->
       <div id="admin-card" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p class="text-xs font-bold uppercase text-amber-700">Admin Profit Analytics</p>
+          <p class="text-xs font-bold uppercase text-amber-700">Admin Profit Summary</p>
           <p class="text-lg font-extrabold text-amber-950">Total Net Profit: <span id="admin-profit">₦0.00</span></p>
         </div>
         <div class="text-sm font-semibold text-amber-800">Completed Orders: <span id="admin-tx-count">0</span></div>
       </div>
 
-      <!-- Wallet & Quick Actions Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="lg:col-span-2 rounded-3xl bg-white p-6 shadow-xl flex flex-col justify-between">
-          <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Available Wallet Balance</p>
-              <h2 id="wallet-balance" class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">₦0.00</h2>
-              <p class="text-xs text-slate-500 mt-1">Global USD Balance: <span id="usd-balance" class="font-bold text-slate-700">$0.00</span></p>
+      <!-- TAB 1: OVERVIEW (WALLET + SERVICE USAGE + CATEGORIZED CARDS) -->
+      <div id="view-overview" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Wallet Balance Card -->
+          <div class="lg:col-span-2 rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-teal-700 p-6 sm:p-7 text-white shadow-2xl flex flex-col justify-between">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/80">
+                  <span>💳</span><span>Wallet Balance</span>
+                </div>
+                <h2 id="wallet-balance" class="text-3xl sm:text-4xl font-extrabold mt-2">₦0.00</h2>
+                <p class="text-xs text-white/80 mt-1">Available to spend on every service.</p>
+              </div>
+              <button type="button" onclick="copyReferral()" class="rounded-xl bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-bold">
+                Ref: <span id="ref-code">---</span>
+              </button>
             </div>
-            <div class="text-right">
-              <span class="inline-block rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-bold">Active Account</span>
-              <p id="user-email-sub" class="text-xs text-slate-400 mt-1"></p>
+
+            <div class="mt-6 flex flex-wrap gap-3">
+              <button type="button" onclick="openFundModal()" class="rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 px-5 py-2.5 text-sm font-extrabold shadow transition flex items-center gap-1.5">
+                <span>+</span><span>Fund Wallet</span>
+              </button>
+              <button type="button" onclick="navigateTo('transactions')" class="rounded-xl border border-white/35 bg-white/10 hover:bg-white/20 px-4 py-2.5 text-sm font-bold transition flex items-center gap-1.5">
+                <span>🕒</span><span>Transactions</span>
+              </button>
             </div>
           </div>
 
-          <div class="mt-6 flex flex-wrap items-center gap-3">
-            <button type="button" onclick="openFundModal()" class="fatapay-btn rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-md transition">
-              + Fund Wallet
-            </button>
-            <button type="button" onclick="copyReferral()" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
-              Referral Code: <span id="ref-code" class="font-bold text-indigo-600">---</span>
-            </button>
+          <!-- Service Usage Breakdown Card -->
+          <div class="rounded-3xl bg-white p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-extrabold text-slate-900">Service Usage</h3>
+              <span class="rounded-full bg-indigo-50 text-indigo-700 px-3 py-1 text-xs font-bold">All time</span>
+            </div>
+            <div class="space-y-3 text-sm">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2.5 font-semibold text-slate-700">
+                  <span class="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">📱</span>
+                  <span>Airtime</span>
+                </span>
+                <span id="stat-airtime" class="font-extrabold text-slate-900">0</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2.5 font-semibold text-slate-700">
+                  <span class="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">📶</span>
+                  <span>Data Subscriptions</span>
+                </span>
+                <span id="stat-data" class="font-extrabold text-slate-900">0</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2.5 font-semibold text-slate-700">
+                  <span class="h-8 w-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center font-bold">📺</span>
+                  <span>TV Subscription</span>
+                </span>
+                <span id="stat-tv" class="font-extrabold text-slate-900">0</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2.5 font-semibold text-slate-700">
+                  <span class="h-8 w-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center font-bold">⚡</span>
+                  <span>Electricity & Bills</span>
+                </span>
+                <span id="stat-bills" class="font-extrabold text-slate-900">0</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2.5 font-semibold text-slate-700">
+                  <span class="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">🪪</span>
+                  <span>NIN / BVN / CAC</span>
+                </span>
+                <span id="stat-id" class="font-extrabold text-slate-900">0</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Instant Custom Utilities -->
-        <div class="rounded-3xl bg-white p-6 shadow-xl flex flex-col justify-between">
-          <div>
-            <h3 class="text-sm font-bold uppercase text-slate-400">Instant Top-up & Power</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Choose network or DisCo with custom amount</p>
-          </div>
-          <div class="space-y-2.5 mt-4">
-            <button type="button" onclick="openDynamicService('AIRTIME_ANY')" class="w-full rounded-xl bg-amber-50/70 hover:bg-amber-100/80 border border-amber-200/60 p-3 text-left transition flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="h-9 w-9 rounded-xl bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center">AIR</span>
-                <div>
-                  <p class="text-sm font-bold text-slate-900">Airtime Top-up</p>
-                  <p class="text-[11px] font-semibold text-emerald-700">2% Instant Discount • All Networks</p>
-                </div>
+        <!-- Category Tabs + Search -->
+        <section class="rounded-3xl bg-white p-6 shadow-xl">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+            <div>
+              <h3 class="text-xl font-extrabold text-slate-900">Available Services</h3>
+              <p class="text-xs text-slate-500">Pick a category or search, see exact prices, and tap Proceed →</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input id="service-search" type="text" oninput="renderServiceCards()" placeholder="Search NIN, BVN, JAMB, WAEC, Data..." class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
+              <div class="flex gap-1.5 flex-wrap">
+                <button type="button" onclick="selectGroup('all')" data-grp="all" class="grp-btn rounded-xl bg-indigo-600 text-white px-3 py-2 text-xs font-bold">All</button>
+                <button type="button" onclick="selectGroup('identity')" data-grp="identity" class="grp-btn rounded-xl bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">NIN & BVN</button>
+                <button type="button" onclick="selectGroup('vtu')" data-grp="vtu" class="grp-btn rounded-xl bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">Data & Airtime</button>
+                <button type="button" onclick="selectGroup('bills')" data-grp="bills" class="grp-btn rounded-xl bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">TV & Power</button>
+                <button type="button" onclick="selectGroup('exams')" data-grp="exams" class="grp-btn rounded-xl bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">JAMB & Exams</button>
               </div>
-              <span class="font-bold text-slate-600">→</span>
-            </button>
+            </div>
+          </div>
 
-            <button type="button" onclick="openDynamicService('ELECTRICITY_ANY')" class="w-full rounded-xl bg-sky-50/70 hover:bg-sky-100/80 border border-sky-200/60 p-3 text-left transition flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="h-9 w-9 rounded-xl bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center">PWR</span>
-                <div>
-                  <p class="text-sm font-bold text-slate-900">Electricity Bill</p>
-                  <p class="text-[11px] font-semibold text-sky-700">Prepaid & Postpaid • ₦25 Fee</p>
-                </div>
-              </div>
-              <span class="font-bold text-slate-600">→</span>
-            </button>
-          </div>
+          <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+      </div>
+
+      <!-- TAB 2: PROFILE VIEW -->
+      <div id="view-profile" class="hidden rounded-3xl bg-white p-6 shadow-xl max-w-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl font-extrabold text-slate-900">Account Profile</h3>
+          <button type="button" onclick="navigateTo('overview')" class="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">← Back to Services</button>
+        </div>
+        <div class="space-y-3 text-sm">
+          <div class="flex justify-between py-2 border-b border-slate-100"><span class="text-slate-500">Full Name</span><span id="prof-name" class="font-bold text-slate-900"></span></div>
+          <div class="flex justify-between py-2 border-b border-slate-100"><span class="text-slate-500">Email Address</span><span id="prof-email" class="font-bold text-slate-900"></span></div>
+          <div class="flex justify-between py-2 border-b border-slate-100"><span class="text-slate-500">Phone Number</span><span id="prof-phone" class="font-bold text-slate-900"></span></div>
+          <div class="flex justify-between py-2 border-b border-slate-100"><span class="text-slate-500">Referral Code</span><span id="prof-ref" class="font-extrabold text-indigo-600"></span></div>
         </div>
       </div>
 
-      <!-- MULTI-METHOD QUICK LOOKUP SHORTCUTS (BVN & NIN) -->
-      <section class="rounded-3xl bg-white p-6 shadow-xl">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 class="text-lg font-extrabold text-slate-900">Multi-Method Identity & Verification</h3>
-            <p class="text-xs text-slate-500">Find BVN or NIN easily using multiple search options with transparent prices</p>
-          </div>
-          <span class="rounded-full bg-teal-50 text-teal-700 px-3 py-1 text-xs font-bold">Fast Search</span>
+      <!-- TAB 3: TRANSACTIONS VIEW -->
+      <div id="view-transactions" class="hidden rounded-3xl bg-white p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl font-extrabold text-slate-900">Transactions & Order History</h3>
+          <button type="button" onclick="navigateTo('overview')" class="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">← Back to Services</button>
         </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- BVN Multi-Method Card -->
-          <div class="rounded-2xl border-2 border-teal-100 bg-gradient-to-br from-teal-50/60 to-white p-5 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                  <div class="h-11 w-11 rounded-2xl bg-teal-600 text-white font-extrabold text-sm flex items-center justify-center shadow">BVN</div>
-                  <div>
-                    <h4 class="text-base font-extrabold text-slate-900">BVN Verification & Retrieval</h4>
-                    <p class="text-xs text-slate-500">NIBSS / Bank Verification Lookup</p>
-                  </div>
-                </div>
-                <span class="rounded-xl bg-teal-600 text-white px-3 py-1 text-sm font-extrabold">₦220</span>
-              </div>
-              <div class="mt-3 flex flex-wrap gap-1.5">
-                <span class="rounded-md bg-white border border-teal-200 px-2.5 py-1 text-[11px] font-bold text-teal-800">1. BVN Number</span>
-                <span class="rounded-md bg-white border border-teal-200 px-2.5 py-1 text-[11px] font-bold text-teal-800">2. Phone Number</span>
-                <span class="rounded-md bg-white border border-teal-200 px-2.5 py-1 text-[11px] font-bold text-teal-800">3. Bank Account Number</span>
-              </div>
-            </div>
-            <button type="button" onclick="openCatalogService('BVN_VERIFY')" class="fatapay-btn mt-4 w-full rounded-xl py-2.5 text-xs font-bold text-white shadow">
-              Search BVN Now — ₦220
-            </button>
-          </div>
-
-          <!-- NIN Multi-Method Card -->
-          <div class="rounded-2xl border-2 border-emerald-100 bg-gradient-to-br from-emerald-50/60 to-white p-5 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                  <div class="h-11 w-11 rounded-2xl bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shadow">NIMC</div>
-                  <div>
-                    <h4 class="text-base font-extrabold text-slate-900">NIN Verification & Slips</h4>
-                    <p class="text-xs text-slate-500">Premium, Standard & Regular Slips</p>
-                  </div>
-                </div>
-                <span class="rounded-xl bg-emerald-600 text-white px-3 py-1 text-sm font-extrabold">From ₦180</span>
-              </div>
-              <div class="mt-3 flex flex-wrap gap-1.5">
-                <span class="rounded-md bg-white border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-800">1. NIN Number</span>
-                <span class="rounded-md bg-white border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-800">2. Phone Number</span>
-                <span class="rounded-md bg-white border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-800">3. Name + Date of Birth</span>
-              </div>
-            </div>
-            <button type="button" onclick="openCatalogService('NIN_PREMIUM')" class="fatapay-btn mt-4 w-full rounded-xl py-2.5 text-xs font-bold text-white shadow">
-              Verify NIN (Premium Slip) — ₦200
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ALL SERVICES MARKETPLACE (With Brand Logos & Prices) -->
-      <section class="rounded-3xl bg-white p-6 shadow-xl">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
-          <div>
-            <h3 class="text-lg font-extrabold text-slate-900">All FataPay Services & Pricing</h3>
-            <p class="text-xs text-slate-500">Every service shows its brand badge, description, and exact price</p>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <input id="service-search" type="text" oninput="applyServiceFilters()" placeholder="Search MTN, BVN, WAEC, DStv..." class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
-            <div class="flex gap-1.5 flex-wrap">
-              <button type="button" onclick="setCategory('all')" data-cat="all" class="cat-btn rounded-lg bg-indigo-600 text-white px-3 py-1.5 text-xs font-bold">All</button>
-              <button type="button" onclick="setCategory('data')" data-cat="data" class="cat-btn rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Data</button>
-              <button type="button" onclick="setCategory('identity')" data-cat="identity" class="cat-btn rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">NIN / BVN / CAC</button>
-              <button type="button" onclick="setCategory('education')" data-cat="education" class="cat-btn rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Exams & JAMB</button>
-              <button type="button" onclick="setCategory('bills')" data-cat="bills" class="cat-btn rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Cable TV</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-      </section>
-
-      <!-- RECENT TRANSACTIONS -->
-      <section class="rounded-3xl bg-white p-6 shadow-xl">
-        <h3 class="text-lg font-extrabold text-slate-900 mb-4">Transaction History</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead>
               <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
                 <th class="py-3 px-2">Service</th>
                 <th class="py-3 px-2">Method</th>
-                <th class="py-3 px-2">Recipient</th>
+                <th class="py-3 px-2">Recipient / Bio-Data</th>
                 <th class="py-3 px-2">Amount</th>
                 <th class="py-3 px-2">Status</th>
                 <th class="py-3 px-2">Reference</th>
@@ -314,22 +383,112 @@
             <tbody id="tx-table-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
-      </section>
+      </div>
     </main>
 
     <footer class="py-5 text-center text-xs text-white/75">© 2026 Fata. All rights reserved.</footer>
   </div>
 
+  <!-- STEP-BY-STEP GUIDED SERVICE WORKSPACE MODAL -->
+  <div id="service-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between border-b border-slate-100 pb-4">
+        <div>
+          <h3 id="ws-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">Service</h3>
+          <p id="ws-desc" class="text-xs sm:text-sm text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeServiceModal()" class="rounded-xl bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700">✕</button>
+      </div>
+
+      <form onsubmit="submitGuidedService(event)" class="mt-5 space-y-5">
+        <!-- STEP 1: SEARCH / DELIVERY METHOD -->
+        <div>
+          <div class="flex items-center gap-2 mb-2.5">
+            <span class="h-6 w-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center">1</span>
+            <h4 class="text-sm font-extrabold text-slate-900">Select Search / Provider Method</h4>
+          </div>
+          <div id="ws-methods-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- STEP 2: VARIANT / LAYOUT / PLAN SELECTOR WITH PRICES -->
+        <div id="ws-variants-section">
+          <div class="flex items-center gap-2 mb-2.5">
+            <span class="h-6 w-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center">2</span>
+            <h4 class="text-sm font-extrabold text-slate-900">Select Slip / Plan Option</h4>
+          </div>
+          <div id="ws-variants-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- STEP 3: SUPPLY BIO-DATA / RECIPIENT / AMOUNT -->
+        <div>
+          <div class="flex items-center gap-2 mb-2.5">
+            <span class="h-6 w-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center">3</span>
+            <h4 class="text-sm font-extrabold text-slate-900">Supply Bio-Data & Details</h4>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label id="ws-primary-label" class="block text-xs font-bold text-slate-700 mb-1">Primary Value</label>
+              <input id="ws-primary-input" type="text" required placeholder="Enter value..." class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            <div id="ws-bio-grid" class="hidden grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label id="ws-bio1-label" class="block text-xs font-bold text-slate-700 mb-1">First Name</label>
+                <input id="ws-bio1-input" type="text" placeholder="Your Firstname" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <div>
+                <label id="ws-bio2-label" class="block text-xs font-bold text-slate-700 mb-1">Last Name / Bank / DOB</label>
+                <input id="ws-bio2-input" type="text" placeholder="Your Lastname" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+              </div>
+            </div>
+
+            <div id="ws-amount-box" class="hidden">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Amount (₦)</label>
+              <div class="grid grid-cols-4 gap-1.5 mb-2">
+                <button type="button" onclick="document.getElementById('ws-amount-input').value=200" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦200</button>
+                <button type="button" onclick="document.getElementById('ws-amount-input').value=500" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦500</button>
+                <button type="button" onclick="document.getElementById('ws-amount-input').value=1000" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦1,000</button>
+                <button type="button" onclick="document.getElementById('ws-amount-input').value=2000" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦2,000</button>
+              </div>
+              <input id="ws-amount-input" type="number" min="50" placeholder="Enter amount e.g. 1000" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            <div id="ws-consent-box" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3">
+              <label class="flex items-start gap-2 text-xs text-amber-900 cursor-pointer">
+                <input id="ws-consent-check" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-amber-400 text-indigo-600" />
+                <span>I confirm I have authorization to verify or retrieve this identity record.</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <div>
+            <p class="text-[11px] uppercase font-bold text-slate-400">Total Payable</p>
+            <p id="ws-total-price" class="text-xl font-extrabold text-indigo-700">₦0.00</p>
+          </div>
+          <div class="flex gap-2.5">
+            <button type="button" onclick="closeServiceModal()" class="rounded-xl bg-slate-100 px-4 py-3 text-xs font-bold text-slate-700">Cancel</button>
+            <button type="submit" class="fatapay-btn rounded-xl px-6 py-3 text-xs font-extrabold text-white shadow-lg">
+              Proceed →
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- FUND WALLET MODAL -->
-  <div id="fund-modal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="fund-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
       <h3 class="text-xl font-extrabold text-slate-900">Fund Wallet</h3>
       <p class="text-xs text-slate-500 mt-1">Select or enter amount in Naira (₦)</p>
       <div class="grid grid-cols-4 gap-2 mt-3">
-        <button type="button" onclick="setFundPreset(500)" class="rounded-lg bg-slate-100 hover:bg-indigo-50 py-2 text-xs font-bold">₦500</button>
-        <button type="button" onclick="setFundPreset(1000)" class="rounded-lg bg-slate-100 hover:bg-indigo-50 py-2 text-xs font-bold">₦1,000</button>
-        <button type="button" onclick="setFundPreset(2000)" class="rounded-lg bg-slate-100 hover:bg-indigo-50 py-2 text-xs font-bold">₦2,000</button>
-        <button type="button" onclick="setFundPreset(5000)" class="rounded-lg bg-slate-100 hover:bg-indigo-50 py-2 text-xs font-bold">₦5,000</button>
+        <button type="button" onclick="document.getElementById('fund-amount').value=500" class="rounded-lg bg-slate-100 hover:bg-indigo-50 py-2 text-xs font-bold">₦500</button>
+        <button type="button" onclick="document.getElementById('fund-amount').value=1000" class="rounded-lg bg-slate-100 hover:bg-indigo-50 py-2 text-xs font-bold">₦1,000</button>
+        <button type="button" onclick="document.getElementById('fund-amount').value=2000" class="rounded-lg bg-slate-100 hover:bg-indigo-50 py-2 text-xs font-bold">₦2,000</button>
+        <button type="button" onclick="document.getElementById('fund-amount').value=5000" class="rounded-lg bg-slate-100 hover:bg-indigo-50 py-2 text-xs font-bold">₦5,000</button>
       </div>
       <form onsubmit="handleFundWallet(event)" class="mt-4 space-y-3.5">
         <div>
@@ -341,147 +500,460 @@
           <input id="fund-ref" type="text" placeholder="Enter Paystack transaction reference" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
         </div>
         <div class="flex gap-3 pt-1">
-          <button type="button" onclick="closeModals()" class="flex-1 rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Cancel</button>
-          <button type="submit" class="fatapay-btn flex-1 rounded-xl py-3 text-sm font-bold text-white">Proceed</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- SMART MULTI-METHOD PURCHASE MODAL -->
-  <div id="purchase-modal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center gap-3">
-        <div id="modal-brand-badge" class="h-11 w-11 rounded-2xl flex items-center justify-center font-extrabold text-xs shadow"></div>
-        <div>
-          <h3 id="modal-title" class="text-lg font-extrabold text-slate-900">Service</h3>
-          <p id="modal-subtitle" class="text-sm font-bold text-indigo-600"></p>
-        </div>
-      </div>
-
-      <form onsubmit="handlePurchase(event)" class="mt-4 space-y-4">
-        <input id="modal-code" type="hidden" />
-
-        <!-- Dynamic Search / Provider Method Selector -->
-        <div id="modal-method-wrap">
-          <label id="modal-method-label" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Select Search / Provider Method</label>
-          <select id="modal-method" onchange="onMethodChange()" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"></select>
-        </div>
-
-        <!-- Primary Input -->
-        <div>
-          <label id="modal-recipient-label" class="block text-xs font-bold uppercase text-slate-600 mb-1">Recipient Number</label>
-          <input id="modal-recipient" type="text" required placeholder="Enter value..." class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-indigo-500 focus:outline-none" />
-        </div>
-
-        <!-- Extra Context Input (e.g. Bank Name for BVN Account Lookup, or DOB for NIN Demographic Search) -->
-        <div id="modal-extra-wrap" class="hidden">
-          <label id="modal-extra-label" class="block text-xs font-bold uppercase text-slate-600 mb-1">Additional Detail</label>
-          <input id="modal-extra" type="text" placeholder="Enter additional detail..." class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
-        </div>
-
-        <!-- Custom Amount Input (for Airtime / Electricity) -->
-        <div id="modal-amount-wrap" class="hidden">
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Amount (₦)</label>
-          <div class="grid grid-cols-4 gap-1.5 mb-2">
-            <button type="button" onclick="document.getElementById('modal-amount').value=100" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦100</button>
-            <button type="button" onclick="document.getElementById('modal-amount').value=500" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦500</button>
-            <button type="button" onclick="document.getElementById('modal-amount').value=1000" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦1,000</button>
-            <button type="button" onclick="document.getElementById('modal-amount').value=2000" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦2,000</button>
-          </div>
-          <input id="modal-amount" type="number" min="50" placeholder="e.g. 500" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
-        </div>
-
-        <!-- Authorization Checkbox for NIN / BVN -->
-        <div id="modal-consent-wrap" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3">
-          <label class="flex items-start gap-2 text-xs text-amber-900 cursor-pointer">
-            <input id="modal-consent" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-amber-400 text-indigo-600" />
-            <span>I confirm I have the data owner's permission to verify or retrieve this identity record.</span>
-          </label>
-        </div>
-
-        <div class="flex gap-3 pt-1">
-          <button type="button" onclick="closeModals()" class="flex-1 rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Close</button>
-          <button type="submit" class="fatapay-btn flex-1 rounded-xl py-3 text-sm font-bold text-white">Pay & Process</button>
+          <button type="button" onclick="closeFundModal()" class="flex-1 rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Cancel</button>
+          <button type="submit" class="fatapay-btn flex-1 rounded-xl py-3 text-sm font-bold text-white">Proceed →</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- RECEIPT MODAL -->
-  <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <span class="text-base font-extrabold text-slate-900">FataPay Official Receipt</span>
+        <span class="text-base font-extrabold text-slate-900">FataPay Transaction Receipt</span>
         <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">Completed</span>
       </div>
       <div id="receipt-details" class="py-4 space-y-2.5 text-sm"></div>
       <div class="flex gap-3 pt-2">
-        <button type="button" onclick="copyReceiptRef()" class="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-200">Copy Reference</button>
-        <button type="button" onclick="closeReceipt()" class="fatapay-btn flex-1 rounded-xl py-2.5 text-xs font-bold text-white">Done</button>
+        <button type="button" onclick="copyReceiptRef()" class="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-800">Copy Reference</button>
+        <button type="button" onclick="document.getElementById('receipt-modal').classList.add('hidden')" class="fatapay-btn flex-1 rounded-xl py-2.5 text-xs font-bold text-white">Done</button>
       </div>
     </div>
   </div>
 
   <script>
-    let servicesCache = [];
+    const HUB_SERVICES = [
+      {
+        key: 'NIN_SLIP',
+        group: 'identity',
+        title: 'NIN Verification & Slips',
+        subtitle: 'Verify NIN by NIN, Phone, or Demographic search & pick slip layout',
+        priceText: 'From ₦160.00',
+        basePrice: 200,
+        artBg: 'from-emerald-600 to-teal-700',
+        artCode: 'NIMC',
+        artTag: 'SLIP LAYOUTS',
+        isIdentity: true,
+        methods: [
+          { id: 'NIN Number', label: 'NIN Number', icon: '🪪' },
+          { id: 'Phone Number', label: 'Phone Number', icon: '📱' },
+          { id: 'Demographic Search', label: 'Demographic Search', icon: '🔍' }
+        ],
+        variants: [
+          { code: 'NIN_PREMIUM', label: 'Premium Slip', price: 200, tag: 'Card + QR' },
+          { code: 'NIN_STANDARD', label: 'Standard Slip', price: 180, tag: 'Official ID' },
+          { code: 'NIN_REGULAR', label: 'Regular Slip', price: 180, tag: 'Long Slip' },
+          { code: 'NIN_INFORMATION', label: 'Information Slip', price: 160, tag: 'Bio Data' }
+        ]
+      },
+      {
+        key: 'RETRIEVE_NIN',
+        group: 'identity',
+        title: 'Retrieve Lost NIN Number',
+        subtitle: 'Recover lost 11-digit NIN using phone number or full bio-data',
+        priceText: '₦500.00',
+        basePrice: 500,
+        artBg: 'from-teal-700 to-cyan-800',
+        artCode: 'NIN+',
+        artTag: 'LOST NIN RECOVERY',
+        isIdentity: true,
+        methods: [
+          { id: 'Phone Number', label: 'Phone Number', icon: '📱' },
+          { id: 'Demographic Search', label: 'Name + DOB', icon: '👤' }
+        ],
+        variants: [{ code: 'NIN_STANDARD', label: 'Standard Retrieval', price: 500, tag: 'Instant Slip' }]
+      },
+      {
+        key: 'BVN_LOOKUP',
+        group: 'identity',
+        title: 'BVN Verification & Details',
+        subtitle: 'Lookup BVN via BVN Number, Phone Number, or Bank Account Number',
+        priceText: '₦220.00',
+        basePrice: 220,
+        artBg: 'from-indigo-700 to-blue-800',
+        artCode: 'BVN',
+        artTag: 'MULTI-SEARCH',
+        isIdentity: true,
+        methods: [
+          { id: 'BVN Number', label: 'BVN Number', icon: '🏦' },
+          { id: 'Phone Number', label: 'Phone Number', icon: '📱' },
+          { id: 'Bank Account Number', label: 'Account Number', icon: '💳' }
+        ],
+        variants: [{ code: 'BVN_VERIFY', label: 'Full BVN Record', price: 220, tag: 'Verified' }]
+      },
+      {
+        key: 'RETRIEVE_BVN',
+        group: 'identity',
+        title: 'Retrieve BVN Number',
+        subtitle: 'Find BVN using linked phone number or bank account details',
+        priceText: '₦500.00',
+        basePrice: 500,
+        artBg: 'from-blue-700 to-indigo-900',
+        artCode: 'BVN?',
+        artTag: 'BVN RETRIEVAL',
+        isIdentity: true,
+        methods: [
+          { id: 'Phone Number', label: 'Phone Number', icon: '📱' },
+          { id: 'Bank Account Number', label: 'Account + Bank', icon: '🏛' }
+        ],
+        variants: [{ code: 'BVN_VERIFY', label: 'BVN Number Retrieval', price: 500, tag: 'Fast Lookup' }]
+      },
+      {
+        key: 'DIRECT_DATA',
+        group: 'vtu',
+        title: 'Direct Data',
+        subtitle: 'MTN, Airtel, Glo & 9mobile instant data bundles',
+        priceText: 'From ₦270.00',
+        basePrice: 275,
+        artBg: 'from-slate-900 via-indigo-950 to-teal-900',
+        artCode: 'DATA',
+        artTag: 'MTN • AIRTEL • GLO • 9MOB',
+        methods: [
+          { id: 'MTN SME', label: 'MTN Data', icon: '🟡' },
+          { id: 'Airtel CG', label: 'Airtel Data', icon: '🔴' },
+          { id: 'Glo CG', label: 'Glo Data', icon: '🟢' },
+          { id: '9mobile', label: '9mobile Data', icon: '🟩' }
+        ],
+        variants: [
+          { code: 'MTN_1GB_SME', label: 'MTN 1GB (30d)', price: 275, tag: 'SME' },
+          { code: 'AIRTEL_1GB_CG', label: 'Airtel 1GB (30d)', price: 285, tag: 'Corporate' },
+          { code: 'GLO_1GB_CG', label: 'Glo 1GB (30d)', price: 270, tag: 'Corporate' },
+          { code: '9MOBILE_1_5GB', label: '9mobile 1.5GB', price: 300, tag: 'Bundle' }
+        ]
+      },
+      {
+        key: 'AIRTIME_TOPUP',
+        group: 'vtu',
+        title: 'Airtime',
+        subtitle: 'Instant airtime top-up across all networks with 2% discount',
+        priceText: '2% Discount',
+        basePrice: 500,
+        artBg: 'from-orange-500 to-amber-600',
+        artCode: 'AIRTIME',
+        artTag: 'ALL NETWORKS',
+        customAmount: true,
+        methods: [
+          { id: 'MTN', label: 'MTN', icon: '🟡' },
+          { id: 'Airtel', label: 'Airtel', icon: '🔴' },
+          { id: 'Glo', label: 'Glo', icon: '🟢' },
+          { id: '9mobile', label: '9mobile', icon: '🟩' }
+        ],
+        variants: []
+      },
+      {
+        key: 'ELECTRICITY_BILL',
+        group: 'bills',
+        title: 'Electricity Bill',
+        subtitle: 'Prepaid & Postpaid meter payment across Nigerian DisCos',
+        priceText: '+₦25 Fee',
+        basePrice: 1025,
+        artBg: 'from-amber-500 to-orange-600',
+        artCode: '⚡ POWER',
+        artTag: 'PREPAID & POSTPAID',
+        customAmount: true,
+        methods: [
+          { id: 'AEDC Prepaid', label: 'AEDC', icon: '💡' },
+          { id: 'IKEDC Prepaid', label: 'IKEDC', icon: '💡' },
+          { id: 'KEDCO Prepaid', label: 'KEDCO', icon: '💡' },
+          { id: 'EKEDC Prepaid', label: 'EKEDC', icon: '💡' },
+          { id: 'JED Prepaid', label: 'JED', icon: '💡' },
+          { id: 'KAEDCO Prepaid', label: 'KAEDCO', icon: '💡' }
+        ],
+        variants: []
+      },
+      {
+        key: 'TV_SUB',
+        group: 'bills',
+        title: 'TV Subscription',
+        subtitle: 'DStv, GOtv & StarTimes instant bouquet activation',
+        priceText: 'From ₦2,700.00',
+        basePrice: 4950,
+        artBg: 'from-sky-600 to-indigo-700',
+        artCode: 'TV / IUC',
+        artTag: 'DStv • GOtv • StarTimes',
+        methods: [{ id: 'Smartcard / IUC', label: 'Smartcard / IUC', icon: '📺' }],
+        variants: [
+          { code: 'GOTV_JOLLI', label: 'GOtv Jolli', price: 4950, tag: 'Monthly' },
+          { code: 'STARTIMES_BASIC', label: 'StarTimes Basic', price: 2700, tag: 'Bouquet' },
+          { code: 'DSTV_COMPACT', label: 'DStv Compact', price: 15900, tag: 'Monthly' }
+        ]
+      },
+      {
+        key: 'WAEC_CHECKER',
+        group: 'exams',
+        title: 'WAEC Result Checker',
+        subtitle: 'Instant WAEC result checker PIN & serial number',
+        priceText: '₦3,500.00',
+        basePrice: 3500,
+        artBg: 'from-blue-700 to-indigo-800',
+        artCode: 'WAEC',
+        artTag: 'RESULT CHECKER',
+        methods: [{ id: 'Instant PIN', label: 'Phone / Email', icon: '🎓' }],
+        variants: [{ code: 'WAEC_PIN', label: 'WAEC Checker PIN', price: 3500, tag: 'PIN + Serial' }]
+      },
+      {
+        key: 'WAEC_GCE',
+        group: 'exams',
+        title: 'WAEC GCE',
+        subtitle: 'WAEC GCE registration & examination service',
+        priceText: '₦38,500.00',
+        basePrice: 38500,
+        artBg: 'from-blue-800 to-slate-900',
+        artCode: 'WAEC GCE',
+        artTag: 'REGISTRATION',
+        outOfStock: true,
+        methods: [{ id: 'Candidate Portal', label: 'Candidate Details', icon: '📝' }],
+        variants: [{ code: 'WAEC_PIN', label: 'WAEC GCE Series', price: 38500, tag: 'Closed' }]
+      },
+      {
+        key: 'WAEC_NYSC',
+        group: 'exams',
+        title: 'WAEC Verification (NYSC)',
+        subtitle: 'Official WAEC verification for NYSC & institutional use',
+        priceText: '₦5,800.00',
+        basePrice: 5800,
+        artBg: 'from-emerald-700 to-teal-900',
+        artCode: 'NYSC / WAEC',
+        artTag: 'VERIFICATION',
+        methods: [{ id: 'NYSC Verification', label: 'Exam & Candidate No.', icon: '🛡' }],
+        variants: [{ code: 'WAEC_PIN', label: 'NYSC Verification', price: 5800, tag: 'Verified' }]
+      },
+      {
+        key: 'NECO_CHECKER',
+        group: 'exams',
+        title: 'NECO Result Checker',
+        subtitle: 'Instant NECO result token for checking candidate results',
+        priceText: '₦1,250.00',
+        basePrice: 1250,
+        artBg: 'from-emerald-600 to-green-800',
+        artCode: 'NECO',
+        artTag: 'RESULT TOKEN',
+        methods: [{ id: 'Instant Token', label: 'Phone / Email', icon: '🎫' }],
+        variants: [{ code: 'NECO_TOKEN', label: 'NECO Result Token', price: 1250, tag: 'Instant' }]
+      },
+      {
+        key: 'NECO_TOKEN',
+        group: 'exams',
+        title: 'NECO e-Verification Token',
+        subtitle: 'School & institutional e-verification token for NECO',
+        priceText: '₦6,000.00',
+        basePrice: 6000,
+        artBg: 'from-green-700 to-emerald-900',
+        artCode: 'NECO e-V',
+        artTag: 'SCHOOL TOKEN',
+        methods: [{ id: 'School Verification', label: 'Candidate Reg No.', icon: '🏫' }],
+        variants: [{ code: 'NECO_TOKEN', label: 'e-Verification Token', price: 6000, tag: 'Official' }]
+      },
+      {
+        key: 'NECO_PDF',
+        group: 'exams',
+        title: 'NECO e-Verification + PDF',
+        subtitle: 'NECO e-Verification with official PDF result printout',
+        priceText: '₦6,000.00',
+        basePrice: 6000,
+        artBg: 'from-teal-700 to-emerald-800',
+        artCode: 'PDF RESULT',
+        artTag: 'VERIFIED PDF',
+        methods: [{ id: 'PDF Printout', label: 'Candidate Reg No.', icon: '📄' }],
+        variants: [{ code: 'NECO_TOKEN', label: 'e-Verify + PDF Copy', price: 6000, tag: 'PDF + Token' }]
+      },
+      {
+        key: 'NABTEB_CHECKER',
+        group: 'exams',
+        title: 'NABTEB Result Checker',
+        subtitle: 'Instant NABTEB result checking PIN & serial',
+        priceText: '₦1,000.00',
+        basePrice: 1000,
+        artBg: 'from-indigo-700 to-purple-900',
+        artCode: 'NABTEB',
+        artTag: 'RESULT PIN',
+        methods: [{ id: 'Instant PIN', label: 'Phone / Email', icon: '📘' }],
+        variants: [{ code: 'NABTEB_PIN', label: 'NABTEB Checker PIN', price: 1000, tag: 'Instant' }]
+      },
+      {
+        key: 'NABTEB_GCE',
+        group: 'exams',
+        title: 'NABTEB GCE',
+        subtitle: 'NABTEB Nov/Dec GCE registration card',
+        priceText: '₦25,000.00',
+        basePrice: 25000,
+        artBg: 'from-slate-800 to-indigo-950',
+        artCode: 'NABTEB GCE',
+        artTag: 'NOV / DEC',
+        outOfStock: true,
+        methods: [{ id: 'Candidate Reg', label: 'Candidate Details', icon: '📋' }],
+        variants: [{ code: 'NABTEB_PIN', label: 'NABTEB GCE Card', price: 25000, tag: 'Out of Stock' }]
+      },
+      {
+        key: 'NBAIS_CHECKER',
+        group: 'exams',
+        title: 'NBAIS Result Checker',
+        subtitle: 'NBAIS result checking PIN service',
+        priceText: '₦1,900.00',
+        basePrice: 1900,
+        artBg: 'from-green-800 to-teal-950',
+        artCode: 'NBAIS',
+        artTag: 'RESULT CHECKER',
+        outOfStock: true,
+        methods: [{ id: 'Result PIN', label: 'Candidate Details', icon: '📗' }],
+        variants: [{ code: 'NECO_TOKEN', label: 'NBAIS Checker', price: 1900, tag: 'Out of Stock' }]
+      },
+      {
+        key: 'JAMB_PIN',
+        group: 'exams',
+        title: 'JAMB PIN Vending',
+        subtitle: 'UTME / Direct Entry e-PIN vending via profile code',
+        priceText: '₦6,450.00',
+        basePrice: 6450,
+        artBg: 'from-emerald-700 to-green-900',
+        artCode: 'JAMB PIN',
+        artTag: 'UTME & DE',
+        methods: [{ id: 'Profile Code', label: '11-Char Profile Code', icon: '🎯' }],
+        variants: [{ code: 'JAMB_PIN', label: 'JAMB e-PIN', price: 6450, tag: 'Instant' }]
+      },
+      {
+        key: 'JAMB_COURSE',
+        group: 'exams',
+        title: 'Change Of Course / Institution',
+        subtitle: 'JAMB change of course or institution processing',
+        priceText: '₦3,500.00',
+        basePrice: 3500,
+        artBg: 'from-teal-800 to-cyan-950',
+        artCode: 'JAMB',
+        artTag: 'CHANGE OF COURSE',
+        methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '🔄' }],
+        variants: [{ code: 'JAMB_ADMISSION', label: 'Course Change Request', price: 3500, tag: 'Processed' }]
+      },
+      {
+        key: 'JAMB_CAPS',
+        group: 'exams',
+        title: 'JAMB CAPS',
+        subtitle: 'Admission status check & CAPS accept/reject support',
+        priceText: '₦1,500.00',
+        basePrice: 1500,
+        artBg: 'from-green-700 to-emerald-950',
+        artCode: 'CAPS',
+        artTag: 'ADMISSION CAPS',
+        methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '✅' }],
+        variants: [{ code: 'JAMB_ADMISSION', label: 'CAPS Check & Action', price: 1500, tag: 'Instant' }]
+      },
+      {
+        key: 'JAMB_UPLOAD',
+        group: 'exams',
+        title: 'JAMB Upload Only',
+        subtitle: 'Upload O-Level results to JAMB portal',
+        priceText: '₦2,500.00',
+        basePrice: 2500,
+        artBg: 'from-sky-700 to-blue-950',
+        artCode: 'O-LEVEL',
+        artTag: 'JAMB UPLOAD',
+        methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '⬆' }],
+        variants: [{ code: 'JAMB_ADMISSION', label: 'O-Level Upload Only', price: 2500, tag: 'Upload' }]
+      },
+      {
+        key: 'JAMB_UPLOAD_VC',
+        group: 'exams',
+        title: 'JAMB Upload + Verification Code',
+        subtitle: 'O-Level upload with verification code service',
+        priceText: '₦4,500.00',
+        basePrice: 4500,
+        artBg: 'from-indigo-800 to-slate-950',
+        artCode: 'JAMB VC',
+        artTag: 'UPLOAD + CODE',
+        outOfStock: true,
+        methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '🔐' }],
+        variants: [{ code: 'JAMB_ADMISSION', label: 'Upload + Code', price: 4500, tag: 'Unavailable' }]
+      },
+      {
+        key: 'JAMB_ADMISSION',
+        group: 'exams',
+        title: 'JAMB Admission Letter',
+        subtitle: 'Official JAMB admission letter printing service',
+        priceText: '₦1,500.00',
+        basePrice: 1500,
+        artBg: 'from-emerald-800 to-green-950',
+        artCode: 'ADMISSION',
+        artTag: 'OFFICIAL LETTER',
+        methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '📜' }],
+        variants: [{ code: 'JAMB_ADMISSION', label: 'Admission Letter PDF', price: 1500, tag: 'Printable' }]
+      },
+      {
+        key: 'JAMB_RESULT',
+        group: 'exams',
+        title: 'Original JAMB Result',
+        subtitle: 'Original UTME result slip with photo printout',
+        priceText: '₦1,500.00',
+        basePrice: 1500,
+        artBg: 'from-green-600 to-teal-900',
+        artCode: 'UTME SLIP',
+        artTag: 'ORIGINAL RESULT',
+        methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '🧾' }],
+        variants: [{ code: 'JAMB_ADMISSION', label: 'Original Result Slip', price: 1500, tag: 'With Photo' }]
+      },
+      {
+        key: 'JAMB_REPRINT',
+        group: 'exams',
+        title: 'JAMB Re-Printing Services',
+        subtitle: 'Re-print JAMB slip, exam slip, or registration details',
+        priceText: '₦1,500.00',
+        basePrice: 1500,
+        artBg: 'from-red-700 to-rose-900',
+        artCode: 'REPRINT',
+        artTag: 'JAMB SLIP',
+        methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '🖨' }],
+        variants: [{ code: 'JAMB_ADMISSION', label: 'JAMB Slip Re-Print', price: 1500, tag: 'Fast' }]
+      },
+      {
+        key: 'CAC_REG',
+        group: 'identity',
+        title: 'CAC Business Registration',
+        subtitle: 'Corporate Affairs Commission business name registration',
+        priceText: '₦22,500.00',
+        basePrice: 22500,
+        artBg: 'from-green-700 to-emerald-950',
+        artCode: 'CAC',
+        artTag: 'BUSINESS NAME',
+        methods: [{ id: 'Business Name', label: 'Proposed Name', icon: '🏢' }],
+        variants: [{ code: 'CAC_BN', label: 'Business Name Reg.', price: 22500, tag: 'Certificate' }]
+      }
+    ];
+
     let currentUser = null;
-    let activeCategory = 'all';
+    let activeGroup = 'all';
     let paystackEnabled = false;
     let lastReceiptRef = '';
-
-    const BRAND_STYLES = {
-      MTN: { label: 'MTN', cls: 'bg-yellow-400 text-slate-950' },
-      AIRTEL: { label: 'AIRTEL', cls: 'bg-red-600 text-white' },
-      GLO: { label: 'GLO', cls: 'bg-green-600 text-white' },
-      '9MOBILE': { label: '9MOB', cls: 'bg-emerald-800 text-lime-300' },
-      NIMC: { label: 'NIMC', cls: 'bg-emerald-600 text-white' },
-      BVN: { label: 'BVN', cls: 'bg-teal-600 text-white' },
-      CAC: { label: 'CAC', cls: 'bg-green-800 text-white' },
-      WAEC: { label: 'WAEC', cls: 'bg-blue-700 text-white' },
-      NECO: { label: 'NECO', cls: 'bg-emerald-700 text-white' },
-      NABTEB: { label: 'NABTEB', cls: 'bg-indigo-700 text-white' },
-      JAMB: { label: 'JAMB', cls: 'bg-teal-700 text-white' },
-      DSTV: { label: 'DStv', cls: 'bg-sky-600 text-white' },
-      GOTV: { label: 'GOtv', cls: 'bg-orange-600 text-white' },
-      STARTIMES: { label: 'STAR', cls: 'bg-amber-600 text-white' },
-      DEFAULT: { label: 'FATA', cls: 'bg-indigo-600 text-white' }
-    };
-
-    function getBrandBadge(brand) {
-      return BRAND_STYLES[(brand || '').toUpperCase()] || BRAND_STYLES.DEFAULT;
-    }
+    let activeServiceObj = null;
+    let selectedMethod = '';
+    let selectedVariant = null;
 
     function showToast(msg, isError = false) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.className = `fixed top-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-2xl ${
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed top-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-2xl ${
         isError ? 'bg-rose-600' : 'bg-slate-900'
       }`;
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 4000);
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
     }
 
-    function formatNaira(val) {
-      return `₦${Number(val || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    function fmtNaira(n) {
+      return `₦${Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
     function switchAuthMode(mode) {
       const loginForm = document.getElementById('login-form');
       const regForm = document.getElementById('register-form');
-      const heading = document.getElementById('auth-heading');
-      const subheading = document.getElementById('auth-subheading');
-
       if (mode === 'register') {
         loginForm.classList.add('hidden');
         regForm.classList.remove('hidden');
-        heading.textContent = 'Create your account';
-        subheading.textContent = 'Join Fata in a minute — fast & affordable.';
+        document.getElementById('auth-heading').textContent = 'Create your account';
+        document.getElementById('auth-subheading').textContent = 'Join Fata in a minute — fast & affordable.';
       } else {
         regForm.classList.add('hidden');
         loginForm.classList.remove('hidden');
-        heading.textContent = 'Login to your account';
-        subheading.textContent = 'Enter your email and password to continue.';
+        document.getElementById('auth-heading').textContent = 'Login to your account';
+        document.getElementById('auth-subheading').textContent = 'Enter your email and password to continue.';
       }
     }
 
@@ -493,19 +965,16 @@
         showToast('Passwords do not match.', true);
         return;
       }
-
-      const payload = {
-        full_name: document.getElementById('reg-name').value,
-        email: document.getElementById('reg-email').value,
-        phone: document.getElementById('reg-phone').value,
-        password: pw,
-        referred_by: document.getElementById('reg-ref').value
-      };
-
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          full_name: document.getElementById('reg-name').value,
+          email: document.getElementById('reg-email').value,
+          phone: document.getElementById('reg-phone').value,
+          password: pw,
+          referred_by: document.getElementById('reg-ref').value
+        })
       });
       const data = await res.json();
       if (data.success) {
@@ -519,15 +988,13 @@
 
     async function handleLogin(e) {
       e.preventDefault();
-      const payload = {
-        email: document.getElementById('login-email').value,
-        password: document.getElementById('login-password').value
-      };
-
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          email: document.getElementById('login-email').value,
+          password: document.getElementById('login-password').value
+        })
       });
       const data = await res.json();
       if (data.success) {
@@ -546,6 +1013,51 @@
       switchAuthMode('login');
     }
 
+    function toggleSidebar(force) {
+      const drawer = document.getElementById('sidebar-drawer');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const willOpen = typeof force === 'boolean' ? force : drawer.classList.contains('-translate-x-full');
+      if (willOpen) {
+        drawer.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        drawer.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function toggleServicesSubmenu() {
+      const sub = document.getElementById('services-submenu');
+      const chev = document.getElementById('services-chevron');
+      sub.classList.toggle('hidden');
+      chev.textContent = sub.classList.contains('hidden') ? '▸' : '▾';
+    }
+
+    function navigateTo(view) {
+      ['overview', 'profile', 'transactions'].forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+      toggleSidebar(false);
+    }
+
+    function updateUsageCounters(txs) {
+      let airtime = 0, data = 0, tv = 0, bills = 0, idCount = 0;
+      txs.forEach((t) => {
+        const s = (t.service_name || '').toLowerCase();
+        const c = (t.category || '').toLowerCase();
+        if (s.includes('airtime')) airtime++;
+        else if (c === 'data' || s.includes('data')) data++;
+        else if (s.includes('tv') || s.includes('dstv') || s.includes('gotv') || s.includes('startimes')) tv++;
+        else if (c === 'identity' || s.includes('nin') || s.includes('bvn') || s.includes('cac')) idCount++;
+        else if (c !== 'wallet') bills++;
+      });
+      document.getElementById('stat-airtime').textContent = airtime;
+      document.getElementById('stat-data').textContent = data;
+      document.getElementById('stat-tv').textContent = tv;
+      document.getElementById('stat-bills').textContent = bills;
+      document.getElementById('stat-id').textContent = idCount;
+    }
+
     async function loadDashboard() {
       const token = localStorage.getItem('fatapay_token');
       if (!token) return;
@@ -560,88 +1072,299 @@
       }
 
       currentUser = data.user;
-      servicesCache = data.services || [];
       paystackEnabled = Boolean(data.config && data.config.paystackConfigured);
 
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('dashboard-screen').classList.remove('hidden');
 
-      document.getElementById('nav-user').textContent = currentUser.full_name;
-      document.getElementById('user-email-sub').textContent = currentUser.email;
-      document.getElementById('wallet-balance').textContent = formatNaira(currentUser.wallet_balance);
-      document.getElementById('usd-balance').textContent = `$${Number(currentUser.usd_balance || 0).toFixed(2)}`;
+      document.getElementById('nav-user-name').textContent = currentUser.full_name;
+      document.getElementById('nav-user-badge').textContent = (currentUser.full_name || 'U').charAt(0).toUpperCase();
+      document.getElementById('wallet-balance').textContent = fmtNaira(currentUser.wallet_balance);
       document.getElementById('ref-code').textContent = currentUser.referral_code;
 
-      const badge = document.getElementById('gateway-badge');
-      badge.textContent = data.config && data.config.vtuProviderConfigured ? 'LIVE API CONNECTED' : 'READY';
+      document.getElementById('prof-name').textContent = currentUser.full_name;
+      document.getElementById('prof-email').textContent = currentUser.email;
+      document.getElementById('prof-phone').textContent = currentUser.phone;
+      document.getElementById('prof-ref').textContent = currentUser.referral_code;
 
       document.getElementById('paystack-ref-box').classList.toggle('hidden', !paystackEnabled);
 
       if (data.adminStats) {
         document.getElementById('admin-card').classList.remove('hidden');
-        document.getElementById('admin-profit').textContent = formatNaira(data.adminStats.total_profit);
+        document.getElementById('admin-profit').textContent = fmtNaira(data.adminStats.total_profit);
         document.getElementById('admin-tx-count').textContent = data.adminStats.total_tx || 0;
       }
 
-      applyServiceFilters();
-      renderTransactions(data.transactions || []);
+      const txs = data.transactions || [];
+      updateUsageCounters(txs);
+      renderTransactions(txs);
+      renderServiceCards();
     }
 
-    function setCategory(cat) {
-      activeCategory = cat;
-      document.querySelectorAll('.cat-btn').forEach((btn) => {
-        const isActive = btn.dataset.cat === cat;
-        btn.className = isActive
-          ? 'cat-btn rounded-lg bg-indigo-600 text-white px-3 py-1.5 text-xs font-bold'
-          : 'cat-btn rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold';
+    function selectGroup(grp) {
+      activeGroup = grp;
+      document.querySelectorAll('.grp-btn').forEach((b) => {
+        const active = b.dataset.grp === grp;
+        b.className = active
+          ? 'grp-btn rounded-xl bg-indigo-600 text-white px-3 py-2 text-xs font-bold'
+          : 'grp-btn rounded-xl bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold';
       });
-      applyServiceFilters();
+      renderServiceCards();
     }
 
-    function applyServiceFilters() {
+    function renderServiceCards() {
       const q = (document.getElementById('service-search').value || '').toLowerCase().trim();
-      const filtered = servicesCache.filter((srv) => {
-        const catMatch = activeCategory === 'all' || srv.category === activeCategory;
-        const textMatch =
+      const list = HUB_SERVICES.filter((srv) => {
+        const gMatch = activeGroup === 'all' || srv.group === activeGroup;
+        const sMatch =
           !q ||
-          srv.name.toLowerCase().includes(q) ||
-          srv.brand.toLowerCase().includes(q) ||
-          srv.category.toLowerCase().includes(q);
-        return catMatch && textMatch;
+          srv.title.toLowerCase().includes(q) ||
+          srv.subtitle.toLowerCase().includes(q) ||
+          srv.artCode.toLowerCase().includes(q);
+        return gMatch && sMatch;
       });
-      renderServices(filtered);
-    }
 
-    function renderServices(list) {
       const grid = document.getElementById('services-grid');
       if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400">No matching services found.</div>`;
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400">No service matches your search.</div>`;
         return;
       }
 
       grid.innerHTML = list
         .map((srv) => {
-          const b = getBrandBadge(srv.brand);
+          const actionBtn = srv.outOfStock
+            ? `<button type="button" disabled class="mt-4 w-full rounded-xl bg-slate-100 text-slate-400 py-2.5 text-xs font-extrabold cursor-not-allowed">Out of stock</button>`
+            : `<button type="button" onclick="launchService('${srv.key}')" class="fatapay-btn mt-4 w-full rounded-xl py-2.5 text-xs font-extrabold text-white shadow-md transition">Proceed →</button>`;
+
           return `
-          <div class="rounded-2xl border border-slate-200 p-4 hover:border-indigo-400 hover:shadow-md transition flex flex-col justify-between bg-white">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                  <span class="h-9 w-9 rounded-xl ${b.cls} flex items-center justify-center font-extrabold text-[11px] shadow-sm">${b.label}</span>
-                  <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">${srv.category}</span>
+            <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-lg hover:border-indigo-300 transition flex flex-col justify-between">
+              <div>
+                <div class="h-28 bg-gradient-to-r ${srv.artBg} p-4 flex flex-col justify-between text-white relative">
+                  <div class="flex items-center justify-between">
+                    <span class="rounded-md bg-black/25 px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase">${srv.artTag}</span>
+                    ${srv.outOfStock ? '<span class="rounded-md bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold">Closed</span>' : ''}
+                  </div>
+                  <div class="text-xl font-extrabold tracking-tight">${srv.artCode}</div>
                 </div>
-                <span class="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-sm font-extrabold text-emerald-700">${formatNaira(srv.selling_price)}</span>
+                <div class="p-4 pb-0">
+                  <h4 class="text-sm font-extrabold text-slate-900">${srv.title}</h4>
+                  <p class="text-xs text-slate-500 mt-1">${srv.subtitle}</p>
+                  <p class="text-base font-extrabold text-indigo-700 mt-3">${srv.priceText}</p>
+                </div>
               </div>
-              <h4 class="text-sm font-extrabold text-slate-900 mt-3">${srv.name}</h4>
-              <p class="text-xs text-slate-500 mt-1">${srv.description || 'Instant fulfillment'}</p>
+              <div class="p-4 pt-0">${actionBtn}</div>
             </div>
-            <button type="button" onclick="openCatalogService('${srv.code}')" class="fatapay-btn mt-4 w-full rounded-xl py-2.5 text-xs font-bold text-white transition">
-              Select & Pay • ${formatNaira(srv.selling_price)}
-            </button>
-          </div>
-        `;
+          `;
         })
         .join('');
+    }
+
+    function launchService(key) {
+      const srv = HUB_SERVICES.find((s) => s.key === key);
+      if (!srv) return;
+      if (srv.outOfStock) {
+        showToast(`${srv.title} is currently out of stock.`, true);
+        return;
+      }
+
+      activeServiceObj = srv;
+      selectedMethod = srv.methods[0].id;
+      selectedVariant = srv.variants.length ? srv.variants[0] : null;
+
+      document.getElementById('ws-title').textContent = srv.title;
+      document.getElementById('ws-desc').textContent = srv.subtitle;
+
+      renderMethods();
+      renderVariants();
+      configureBioFields();
+      updateTotalDisplay();
+
+      document.getElementById('service-modal').classList.remove('hidden');
+      toggleSidebar(false);
+    }
+
+    function renderMethods() {
+      const grid = document.getElementById('ws-methods-grid');
+      grid.innerHTML = activeServiceObj.methods
+        .map((m) => {
+          const active = m.id === selectedMethod;
+          return `
+            <button type="button" onclick="pickMethod('${m.id}')" class="rounded-2xl border-2 p-3 text-left transition ${
+              active ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-200 hover:border-slate-300 bg-white'
+            }">
+              <div class="text-base">${m.icon}</div>
+              <div class="text-xs font-extrabold text-slate-900 mt-1">${m.label}</div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function pickMethod(mId) {
+      selectedMethod = mId;
+      renderMethods();
+      configureBioFields();
+    }
+
+    function renderVariants() {
+      const sec = document.getElementById('ws-variants-section');
+      const grid = document.getElementById('ws-variants-grid');
+      if (!activeServiceObj.variants || !activeServiceObj.variants.length) {
+        sec.classList.add('hidden');
+        return;
+      }
+      sec.classList.remove('hidden');
+      grid.innerHTML = activeServiceObj.variants
+        .map((v, idx) => {
+          const active = selectedVariant && selectedVariant.label === v.label;
+          return `
+            <button type="button" onclick="pickVariant(${idx})" class="rounded-2xl border-2 p-3 text-left transition ${
+              active ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-200 hover:border-slate-300 bg-white'
+            }">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase text-teal-700 bg-teal-50 px-2 py-0.5 rounded">${v.tag}</span>
+              </div>
+              <div class="text-xs font-extrabold text-slate-900 mt-2">${v.label}</div>
+              <div class="text-sm font-extrabold text-indigo-700 mt-0.5">${fmtNaira(v.price)}</div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function pickVariant(idx) {
+      selectedVariant = activeServiceObj.variants[idx];
+      renderVariants();
+      updateTotalDisplay();
+    }
+
+    function configureBioFields() {
+      const pLabel = document.getElementById('ws-primary-label');
+      const pInput = document.getElementById('ws-primary-input');
+      const bioGrid = document.getElementById('ws-bio-grid');
+      const b1Label = document.getElementById('ws-bio1-label');
+      const b1Input = document.getElementById('ws-bio1-input');
+      const b2Label = document.getElementById('ws-bio2-label');
+      const b2Input = document.getElementById('ws-bio2-input');
+      const amtBox = document.getElementById('ws-amount-box');
+      const consentBox = document.getElementById('ws-consent-box');
+      const consentCheck = document.getElementById('ws-consent-check');
+
+      bioGrid.classList.add('hidden');
+      b1Input.value = '';
+      b2Input.value = '';
+      amtBox.classList.toggle('hidden', !activeServiceObj.customAmount);
+      consentBox.classList.toggle('hidden', !activeServiceObj.isIdentity);
+      consentCheck.required = Boolean(activeServiceObj.isIdentity);
+
+      if (selectedMethod === 'Demographic Search') {
+        pLabel.textContent = 'First Name';
+        pInput.placeholder = 'Enter First Name';
+        bioGrid.classList.remove('hidden');
+        b1Label.textContent = 'Last Name';
+        b1Input.placeholder = 'Enter Last Name';
+        b2Label.textContent = 'Date of Birth (DD-MM-YYYY)';
+        b2Input.placeholder = 'e.g. 12-04-1996';
+      } else if (selectedMethod === 'Bank Account Number' || selectedMethod === 'Account + Bank') {
+        pLabel.textContent = '10-Digit Bank Account Number';
+        pInput.placeholder = 'Enter account number';
+        bioGrid.classList.remove('hidden');
+        b1Label.textContent = 'Bank Name';
+        b1Input.placeholder = 'e.g. Access, GTBank, Zenith, OPay';
+        b2Label.textContent = 'Account Holder Name (Optional)';
+        b2Input.placeholder = 'Optional name';
+      } else if (selectedMethod === 'Phone Number') {
+        pLabel.textContent = 'Phone Number';
+        pInput.placeholder = 'Enter phone number e.g. 08012345678';
+      } else if (selectedMethod === 'NIN Number') {
+        pLabel.textContent = '11-Digit NIN Number';
+        pInput.placeholder = 'Enter 11-digit NIN';
+      } else if (selectedMethod === 'BVN Number') {
+        pLabel.textContent = '11-Digit BVN Number';
+        pInput.placeholder = 'Enter 11-digit BVN';
+      } else {
+        pLabel.textContent = 'Recipient / Registration / Meter / Smartcard Number';
+        pInput.placeholder = 'Enter recipient details';
+      }
+    }
+
+    function updateTotalDisplay() {
+      const price = selectedVariant ? selectedVariant.price : activeServiceObj.basePrice;
+      document.getElementById('ws-total-price').textContent = fmtNaira(price);
+    }
+
+    function closeServiceModal() {
+      document.getElementById('service-modal').classList.add('hidden');
+    }
+
+    async function submitGuidedService(e) {
+      e.preventDefault();
+      const token = localStorage.getItem('fatapay_token');
+      const primaryVal = document.getElementById('ws-primary-input').value.trim();
+      const b1 = document.getElementById('ws-bio1-input').value.trim();
+      const b2 = document.getElementById('ws-bio2-input').value.trim();
+      const extraCombined = [b1, b2].filter(Boolean).join(' • ');
+
+      const code = selectedVariant
+        ? selectedVariant.code
+        : activeServiceObj.key === 'ELECTRICITY_BILL'
+        ? 'ELECTRICITY_ANY'
+        : 'AIRTIME_ANY';
+
+      const payload = {
+        service_code: code,
+        search_method: selectedVariant ? `${selectedMethod} (${selectedVariant.label})` : selectedMethod,
+        recipient: primaryVal,
+        extra_info: extraCombined,
+        custom_amount: document.getElementById('ws-amount-input').value,
+        custom_price: selectedVariant ? selectedVariant.price : undefined
+      };
+
+      const res = await fetch('/api/services/purchase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      closeServiceModal();
+
+      if (data.success) {
+        showToast(data.message);
+        if (data.transaction) openReceipt(data.transaction);
+        loadDashboard();
+      } else {
+        showToast(data.message, true);
+      }
+    }
+
+    function openFundModal() {
+      document.getElementById('fund-modal').classList.remove('hidden');
+    }
+
+    function closeFundModal() {
+      document.getElementById('fund-modal').classList.add('hidden');
+    }
+
+    async function handleFundWallet(e) {
+      e.preventDefault();
+      const token = localStorage.getItem('fatapay_token');
+      const res = await fetch('/api/wallet/fund', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          amount: document.getElementById('fund-amount').value,
+          payment_reference: document.getElementById('fund-ref').value
+        })
+      });
+      const data = await res.json();
+      closeFundModal();
+      if (data.success) {
+        showToast(data.message);
+        if (data.transaction) openReceipt(data.transaction);
+        loadDashboard();
+      } else {
+        showToast(data.message, true);
+      }
     }
 
     function renderTransactions(txs) {
@@ -657,7 +1380,7 @@
             <td class="py-3 px-2 font-bold text-slate-800">${tx.service_name}</td>
             <td class="py-3 px-2 text-xs font-semibold text-indigo-600">${tx.search_method || 'Direct'}</td>
             <td class="py-3 px-2 text-slate-600">${tx.recipient}</td>
-            <td class="py-3 px-2 font-extrabold text-slate-900">${formatNaira(tx.selling_price)}</td>
+            <td class="py-3 px-2 font-extrabold text-slate-900">${fmtNaira(tx.selling_price)}</td>
             <td class="py-3 px-2"><span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">${tx.status}</span></td>
             <td class="py-3 px-2 font-mono text-xs text-slate-400">${tx.reference}</td>
           </tr>
@@ -666,261 +1389,22 @@
         .join('');
     }
 
-    function configureModalMethods(code, brand) {
-      const methodSelect = document.getElementById('modal-method');
-      const methodLabel = document.getElementById('modal-method-label');
-      const consentWrap = document.getElementById('modal-consent-wrap');
-      const consentBox = document.getElementById('modal-consent');
-
-      consentWrap.classList.add('hidden');
-      consentBox.required = false;
-
-      if (code === 'BVN_VERIFY') {
-        methodLabel.textContent = 'How do you want to search BVN?';
-        methodSelect.innerHTML = `
-          <option value="BVN Number">Search by BVN Number (11 Digits)</option>
-          <option value="Phone Number">Search by Registered Phone Number</option>
-          <option value="Bank Account Number">Search by Bank Account Number</option>
-        `;
-        consentWrap.classList.remove('hidden');
-        consentBox.required = true;
-      } else if (code.startsWith('NIN_')) {
-        methodLabel.textContent = 'How do you want to search NIN?';
-        methodSelect.innerHTML = `
-          <option value="NIN Number">Search by NIN Number (11 Digits)</option>
-          <option value="Phone Number">Search by Registered Phone Number</option>
-          <option value="Demographic (Name + DOB)">Search by Full Name & Date of Birth</option>
-        `;
-        consentWrap.classList.remove('hidden');
-        consentBox.required = true;
-      } else if (code === 'AIRTIME_ANY') {
-        methodLabel.textContent = 'Select Mobile Network';
-        methodSelect.innerHTML = `
-          <option value="MTN">MTN Nigeria</option>
-          <option value="Airtel">Airtel Nigeria</option>
-          <option value="Glo">Glo Mobile</option>
-          <option value="9mobile">9mobile</option>
-        `;
-      } else if (code === 'ELECTRICITY_ANY') {
-        methodLabel.textContent = 'Select Electricity Distribution Company (DisCo)';
-        methodSelect.innerHTML = `
-          <option value="AEDC Prepaid">Abuja Electric (AEDC) - Prepaid</option>
-          <option value="IKEDC Prepaid">Ikeja Electric (IKEDC) - Prepaid</option>
-          <option value="EKEDC Prepaid">Eko Electric (EKEDC) - Prepaid</option>
-          <option value="KEDCO Prepaid">Kano Electric (KEDCO) - Prepaid</option>
-          <option value="JED Prepaid">Jos Electric (JED) - Prepaid</option>
-          <option value="KAEDCO Prepaid">Kaduna Electric (KAEDCO) - Prepaid</option>
-          <option value="PHED Prepaid">Port Harcourt Electric (PHED) - Prepaid</option>
-          <option value="IBEDC Prepaid">Ibadan Electric (IBEDC) - Prepaid</option>
-        `;
-      } else if (code === 'CAC_BN') {
-        methodLabel.textContent = 'Select Registration Type';
-        methodSelect.innerHTML = `
-          <option value="Business Name Registration">Business Name (Enterprise)</option>
-          <option value="Name Availability Search">Public Name Availability Check</option>
-        `;
-      } else if (brand === 'DSTV' || brand === 'GOTV' || brand === 'STARTIMES') {
-        methodLabel.textContent = 'Decoder Type';
-        methodSelect.innerHTML = `
-          <option value="Smartcard / IUC Renewal">Smartcard / IUC Number</option>
-        `;
-      } else if (brand === 'WAEC' || brand === 'NECO' || brand === 'NABTEB' || brand === 'JAMB') {
-        methodLabel.textContent = 'Delivery Method';
-        methodSelect.innerHTML = `
-          <option value="Instant Portal & Phone">Phone Number / JAMB Profile Code</option>
-        `;
-      } else {
-        methodLabel.textContent = 'Delivery Type';
-        methodSelect.innerHTML = `
-          <option value="Direct Top-up">Direct Phone Number Top-up</option>
-        `;
-      }
-
-      onMethodChange();
-    }
-
-    function onMethodChange() {
-      const code = document.getElementById('modal-code').value;
-      const method = document.getElementById('modal-method').value;
-      const recLabel = document.getElementById('modal-recipient-label');
-      const recInput = document.getElementById('modal-recipient');
-      const extraWrap = document.getElementById('modal-extra-wrap');
-      const extraLabel = document.getElementById('modal-extra-label');
-      const extraInput = document.getElementById('modal-extra');
-
-      extraWrap.classList.add('hidden');
-      extraInput.required = false;
-      extraInput.value = '';
-
-      if (code === 'BVN_VERIFY') {
-        if (method === 'BVN Number') {
-          recLabel.textContent = 'Enter 11-Digit BVN Number';
-          recInput.placeholder = 'e.g. 22123456789';
-        } else if (method === 'Phone Number') {
-          recLabel.textContent = 'Enter Phone Number Linked to BVN';
-          recInput.placeholder = 'e.g. 08012345678';
-        } else {
-          recLabel.textContent = 'Enter 10-Digit Bank Account Number';
-          recInput.placeholder = 'e.g. 0123456789';
-          extraWrap.classList.remove('hidden');
-          extraLabel.textContent = 'Bank Name (e.g. Access, GTBank, Zenith, FirstBank, OPay)';
-          extraInput.placeholder = 'Enter bank name';
-          extraInput.required = true;
-        }
-      } else if (code.startsWith('NIN_')) {
-        if (method === 'NIN Number') {
-          recLabel.textContent = 'Enter 11-Digit NIN Number';
-          recInput.placeholder = 'e.g. 12345678901';
-        } else if (method === 'Phone Number') {
-          recLabel.textContent = 'Enter Phone Number Linked to NIN';
-          recInput.placeholder = 'e.g. 08012345678';
-        } else {
-          recLabel.textContent = 'Enter Full Name (Surname First Name)';
-          recInput.placeholder = 'e.g. Muhammad Umar';
-          extraWrap.classList.remove('hidden');
-          extraLabel.textContent = 'Date of Birth (DD-MM-YYYY)';
-          extraInput.placeholder = 'e.g. 15-05-1998';
-          extraInput.required = true;
-        }
-      } else if (code === 'ELECTRICITY_ANY') {
-        recLabel.textContent = 'Enter Meter Number';
-        recInput.placeholder = 'e.g. 45012345678';
-      } else if (code === 'CAC_BN') {
-        recLabel.textContent = 'Proposed Business Name';
-        recInput.placeholder = 'e.g. FataPay Global Ventures';
-        extraWrap.classList.remove('hidden');
-        extraLabel.textContent = 'Proprietor Phone Number';
-        extraInput.placeholder = 'e.g. 08012345678';
-        extraInput.required = true;
-      } else {
-        recLabel.textContent = 'Recipient Phone / Smartcard / Profile Code';
-        recInput.placeholder = 'Enter recipient number';
-      }
-    }
-
-    function openCatalogService(code) {
-      const srv = servicesCache.find((s) => s.code === code);
-      if (!srv) return;
-      const b = getBrandBadge(srv.brand);
-      const badgeEl = document.getElementById('modal-brand-badge');
-      badgeEl.textContent = b.label;
-      badgeEl.className = `h-11 w-11 rounded-2xl ${b.cls} flex items-center justify-center font-extrabold text-xs shadow`;
-
-      document.getElementById('modal-code').value = srv.code;
-      document.getElementById('modal-title').textContent = srv.name;
-      document.getElementById('modal-subtitle').textContent = `Price: ${formatNaira(srv.selling_price)}`;
-      document.getElementById('modal-amount-wrap').classList.add('hidden');
-      document.getElementById('modal-recipient').value = '';
-
-      configureModalMethods(srv.code, srv.brand);
-      document.getElementById('purchase-modal').classList.remove('hidden');
-    }
-
-    function openDynamicService(code) {
-      const badgeEl = document.getElementById('modal-brand-badge');
-      if (code === 'AIRTIME_ANY') {
-        badgeEl.textContent = 'AIR';
-        badgeEl.className = 'h-11 w-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-extrabold text-xs shadow';
-        document.getElementById('modal-title').textContent = 'Buy Airtime (2% Discount)';
-        document.getElementById('modal-subtitle').textContent = 'Instant top-up across all networks';
-      } else {
-        badgeEl.textContent = 'PWR';
-        badgeEl.className = 'h-11 w-11 rounded-2xl bg-sky-600 text-white flex items-center justify-center font-extrabold text-xs shadow';
-        document.getElementById('modal-title').textContent = 'Pay Electricity Bill';
-        document.getElementById('modal-subtitle').textContent = 'Instant meter token generation (+₦25 fee)';
-      }
-
-      document.getElementById('modal-code').value = code;
-      document.getElementById('modal-amount-wrap').classList.remove('hidden');
-      document.getElementById('modal-recipient').value = '';
-      configureModalMethods(code, '');
-      document.getElementById('purchase-modal').classList.remove('hidden');
-    }
-
-    function setFundPreset(val) {
-      document.getElementById('fund-amount').value = val;
-    }
-
-    function openFundModal() {
-      document.getElementById('fund-modal').classList.remove('hidden');
-    }
-
-    function closeModals() {
-      document.getElementById('fund-modal').classList.add('hidden');
-      document.getElementById('purchase-modal').classList.add('hidden');
-    }
-
     function openReceipt(tx) {
       lastReceiptRef = tx.reference || '';
       document.getElementById('receipt-details').innerHTML = `
         <div class="flex justify-between"><span class="text-slate-500">Service:</span><span class="font-bold text-slate-900">${tx.service_name}</span></div>
         <div class="flex justify-between"><span class="text-slate-500">Method:</span><span class="font-semibold text-indigo-700">${tx.search_method || 'Direct'}</span></div>
-        <div class="flex justify-between"><span class="text-slate-500">Recipient:</span><span class="font-semibold text-slate-800">${tx.recipient}</span></div>
-        <div class="flex justify-between"><span class="text-slate-500">Amount Paid:</span><span class="font-extrabold text-emerald-700">${formatNaira(tx.amount)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Details:</span><span class="font-semibold text-slate-800">${tx.recipient}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Amount Paid:</span><span class="font-extrabold text-emerald-700">${fmtNaira(tx.amount)}</span></div>
         <div class="flex justify-between"><span class="text-slate-500">Reference:</span><span class="font-mono text-xs text-slate-700">${tx.reference}</span></div>
       `;
       document.getElementById('receipt-modal').classList.remove('hidden');
-    }
-
-    function closeReceipt() {
-      document.getElementById('receipt-modal').classList.add('hidden');
     }
 
     function copyReceiptRef() {
       if (!lastReceiptRef) return;
       navigator.clipboard.writeText(lastReceiptRef);
       showToast(`Copied reference: ${lastReceiptRef}`);
-    }
-
-    async function handleFundWallet(e) {
-      e.preventDefault();
-      const token = localStorage.getItem('fatapay_token');
-      const payload = {
-        amount: document.getElementById('fund-amount').value,
-        payment_reference: document.getElementById('fund-ref').value
-      };
-
-      const res = await fetch('/api/wallet/fund', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      closeModals();
-      if (data.success) {
-        showToast(data.message);
-        if (data.transaction) openReceipt(data.transaction);
-        loadDashboard();
-      } else {
-        showToast(data.message, true);
-      }
-    }
-
-    async function handlePurchase(e) {
-      e.preventDefault();
-      const token = localStorage.getItem('fatapay_token');
-      const payload = {
-        service_code: document.getElementById('modal-code').value,
-        search_method: document.getElementById('modal-method').value,
-        recipient: document.getElementById('modal-recipient').value,
-        extra_info: document.getElementById('modal-extra').value,
-        custom_amount: document.getElementById('modal-amount').value
-      };
-
-      const res = await fetch('/api/services/purchase', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      closeModals();
-      if (data.success) {
-        showToast(data.message);
-        if (data.transaction) openReceipt(data.transaction);
-        loadDashboard();
-      } else {
-        showToast(data.message, true);
-      }
     }
 
     function copyReferral() {
