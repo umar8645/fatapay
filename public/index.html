@@ -8,13 +8,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-5 right-5 z-50 hidden max-w-sm rounded-xl px-5 py-4 text-white shadow-2xl transition-all duration-300"></div>
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden max-w-sm rounded-xl px-5 py-4 text-sm font-bold text-white shadow-2xl transition-all"></div>
 
   <!-- AUTH SCREEN (Login & Register) -->
   <div id="auth-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 p-4">
@@ -29,8 +28,8 @@
 
       <!-- Tabs -->
       <div class="grid grid-cols-2 rounded-xl bg-slate-100 p-1 mb-6">
-        <button id="tab-login" onclick="switchAuthTab('login')" class="rounded-lg bg-white py-2.5 text-sm font-bold text-emerald-700 shadow-sm transition">Shiga Asusu</button>
-        <button id="tab-register" onclick="switchAuthTab('register')" class="rounded-lg py-2.5 text-sm font-semibold text-slate-600 transition">Bude Asusu</button>
+        <button id="tab-login" type="button" onclick="switchAuthTab('login')" class="rounded-lg bg-white py-2.5 text-sm font-bold text-emerald-700 shadow-sm transition">Shiga Asusu</button>
+        <button id="tab-register" type="button" onclick="switchAuthTab('register')" class="rounded-lg py-2.5 text-sm font-semibold text-slate-600 transition">Bude Asusu</button>
       </div>
 
       <!-- Login Form -->
@@ -91,13 +90,13 @@
         </div>
         <div class="flex items-center gap-4">
           <span id="nav-username" class="hidden sm:inline text-sm font-semibold text-slate-700"></span>
-          <button onclick="logout()" class="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 transition">Fita</button>
+          <button type="button" onclick="logout()" class="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 transition">Fita</button>
         </div>
       </div>
     </header>
 
     <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
-      <!-- Admin Profit Banner (Visible only to Admin) -->
+      <!-- Admin Profit Banner -->
       <div id="admin-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-4">
         <div>
           <span class="text-xs font-bold uppercase text-amber-700">Asusun Mai Kamfani (Admin Revenue)</span>
@@ -119,10 +118,10 @@
             <span class="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm">Fast Network Ready ⚡</span>
           </div>
           <div class="mt-6 flex flex-wrap gap-3">
-            <button onclick="openFundModal()" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition shadow-lg">
+            <button type="button" onclick="openFundModal()" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition shadow-lg">
               + Saka Kudi (Fund Wallet)
             </button>
-            <button onclick="copyReferral()" class="rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/25 transition">
+            <button type="button" onclick="copyReferral()" class="rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/25 transition">
               Lambar Gayyata: <span id="ref-code" class="font-bold">...</span>
             </button>
           </div>
@@ -135,11 +134,11 @@
             <p class="text-xs text-slate-400 mt-0.5">Katin waya da wutar lantarki nan take</p>
           </div>
           <div class="space-y-2.5 mt-4">
-            <button onclick="openDynamicModal('AIRTIME_ANY', 'Sayen Katin Waya (2% Ragi)')" class="w-full rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 p-3 text-left text-sm font-bold transition flex justify-between items-center">
+            <button type="button" onclick="openDynamicModal('AIRTIME_ANY', 'Sayen Katin Waya (2% Ragi)')" class="w-full rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 p-3 text-left text-sm font-bold transition flex justify-between items-center">
               <span>📱 Sayen Airtime (All Networks)</span>
               <span>→</span>
             </button>
-            <button onclick="openDynamicModal('ELECTRICITY_BILL', 'Biyan Kudin Wutar Lantarki')" class="w-full rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 p-3 text-left text-sm font-bold transition flex justify-between items-center">
+            <button type="button" onclick="openDynamicModal('ELECTRICITY_BILL', 'Biyan Kudin Wutar Lantarki')" class="w-full rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 p-3 text-left text-sm font-bold transition flex justify-between items-center">
               <span>⚡ Biyan Wutar Lantarki (PHCN)</span>
               <span>→</span>
             </button>
@@ -155,16 +154,14 @@
             <p class="text-xs text-slate-500">Zabi sabis din da kake so don saye ko yi wa abokin ciniki</p>
           </div>
           <div class="flex gap-2 flex-wrap">
-            <button onclick="filterServices('all')" class="srv-filter rounded-lg bg-emerald-600 text-white px-3 py-1.5 text-xs font-bold">Duka</button>
-            <button onclick="filterServices('data')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Data</button>
-            <button onclick="filterServices('education')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Jarabawa (WAEC/JAMB)</button>
-            <button onclick="filterServices('identity')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">NIN / BVN / CAC</button>
+            <button type="button" onclick="filterServices('all')" class="srv-filter rounded-lg bg-emerald-600 text-white px-3 py-1.5 text-xs font-bold">Duka</button>
+            <button type="button" onclick="filterServices('data')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Data</button>
+            <button type="button" onclick="filterServices('education')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Jarabawa (WAEC/JAMB)</button>
+            <button type="button" onclick="filterServices('identity')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">NIN / BVN / CAC</button>
           </div>
         </div>
 
-        <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <!-- Populated dynamically via JS -->
-        </div>
+        <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
 
       <!-- Recent Transactions -->
@@ -181,9 +178,7 @@
                 <th class="py-3 px-2">Reference</th>
               </tr>
             </thead>
-            <tbody id="tx-table-body" class="divide-y divide-slate-100">
-              <!-- Populated via JS -->
-            </tbody>
+            <tbody id="tx-table-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -228,6 +223,250 @@
     </div>
   </div>
 
-  <script src="/app.js"></script>
+  <script>
+    let allServices = [];
+    let currentUser = null;
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `fixed top-5 right-5 z-50 max-w-sm rounded-xl px-5 py-4 text-sm font-bold text-white shadow-2xl transition-all ${
+        isError ? 'bg-rose-600' : 'bg-emerald-600'
+      }`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4000);
+    }
+
+    function switchAuthTab(tab) {
+      const loginForm = document.getElementById('login-form');
+      const regForm = document.getElementById('register-form');
+      const tabLogin = document.getElementById('tab-login');
+      const tabReg = document.getElementById('tab-register');
+
+      if (tab === 'login') {
+        loginForm.classList.remove('hidden');
+        regForm.classList.add('hidden');
+        tabLogin.className = 'rounded-lg bg-white py-2.5 text-sm font-bold text-emerald-700 shadow-sm transition';
+        tabReg.className = 'rounded-lg py-2.5 text-sm font-semibold text-slate-600 transition';
+      } else {
+        loginForm.classList.add('hidden');
+        regForm.classList.remove('hidden');
+        tabReg.className = 'rounded-lg bg-white py-2.5 text-sm font-bold text-emerald-700 shadow-sm transition';
+        tabLogin.className = 'rounded-lg py-2.5 text-sm font-semibold text-slate-600 transition';
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const payload = {
+        full_name: document.getElementById('reg-name').value,
+        email: document.getElementById('reg-email').value,
+        phone: document.getElementById('reg-phone').value,
+        password: document.getElementById('reg-password').value,
+        referred_by: document.getElementById('reg-ref').value
+      };
+
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        localStorage.setItem('fatapay_token', data.token);
+        showToast(data.message);
+        loadDashboard();
+      } else {
+        showToast(data.message, true);
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const payload = {
+        email: document.getElementById('login-email').value,
+        password: document.getElementById('login-password').value
+      };
+
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        localStorage.setItem('fatapay_token', data.token);
+        showToast(data.message);
+        loadDashboard();
+      } else {
+        showToast(data.message, true);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('fatapay_token');
+      document.getElementById('dashboard-screen').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    async function loadDashboard() {
+      const token = localStorage.getItem('fatapay_token');
+      if (!token) return;
+
+      const res = await fetch('/api/dashboard', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+
+      if (!data.success) {
+        logout();
+        return;
+      }
+
+      currentUser = data.user;
+      allServices = data.services;
+
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('dashboard-screen').classList.remove('hidden');
+
+      document.getElementById('nav-username').textContent = `Barka, ${currentUser.full_name}`;
+      document.getElementById('wallet-balance').textContent = `₦${Number(currentUser.wallet_balance).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+      document.getElementById('ref-code').textContent = currentUser.referral_code;
+
+      if (data.adminStats) {
+        document.getElementById('admin-banner').classList.remove('hidden');
+        document.getElementById('admin-profit').textContent = `₦${Number(data.adminStats.total_profit || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+        document.getElementById('admin-tx-count').textContent = data.adminStats.total_tx || 0;
+      }
+
+      renderServices(allServices);
+      renderTransactions(data.transactions);
+    }
+
+    function renderServices(list) {
+      const grid = document.getElementById('services-grid');
+      grid.innerHTML = list
+        .map(
+          (srv) => `
+        <div class="rounded-2xl border border-slate-200 p-4 hover:border-emerald-500 hover:shadow-md transition flex flex-col justify-between bg-slate-50/50">
+          <div>
+            <span class="inline-block rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald-800">${srv.category}</span>
+            <h4 class="text-sm font-bold text-slate-900 mt-2">${srv.name}</h4>
+          </div>
+          <div class="mt-4 flex items-center justify-between">
+            <span class="text-base font-extrabold text-emerald-700">₦${Number(srv.selling_price).toLocaleString()}</span>
+            <button type="button" onclick="openServiceModal('${srv.code}', '${srv.name}', ${srv.selling_price})" class="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 transition">
+              Saya
+            </button>
+          </div>
+        </div>
+      `
+        )
+        .join('');
+    }
+
+    function filterServices(cat) {
+      if (cat === 'all') renderServices(allServices);
+      else renderServices(allServices.filter((s) => s.category === cat));
+    }
+
+    function renderTransactions(txs) {
+      const tbody = document.getElementById('tx-table-body');
+      if (!txs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-xs">Ba a yi wani ciniki ba tukuna.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = txs
+        .map(
+          (tx) => `
+        <tr>
+          <td class="py-3 px-2 font-bold text-slate-800">${tx.service_name}</td>
+          <td class="py-3 px-2 text-slate-600">${tx.recipient}</td>
+          <td class="py-3 px-2 font-extrabold text-slate-900">₦${Number(tx.selling_price).toLocaleString()}</td>
+          <td class="py-3 px-2"><span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">${tx.status}</span></td>
+          <td class="py-3 px-2 font-mono text-xs text-slate-400">${tx.reference}</td>
+        </tr>
+      `
+        )
+        .join('');
+    }
+
+    function openFundModal() {
+      document.getElementById('fund-modal').classList.remove('hidden');
+    }
+
+    function openServiceModal(code, name, price) {
+      document.getElementById('modal-srv-code').value = code;
+      document.getElementById('modal-srv-title').textContent = name;
+      document.getElementById('modal-srv-price').textContent = `Farashi: ₦${Number(price).toLocaleString()}`;
+      document.getElementById('custom-amount-box').classList.add('hidden');
+      document.getElementById('purchase-modal').classList.remove('hidden');
+    }
+
+    function openDynamicModal(code, title) {
+      document.getElementById('modal-srv-code').value = code;
+      document.getElementById('modal-srv-title').textContent = title;
+      document.getElementById('modal-srv-price').textContent = 'Shigar da adadin kudin da kake so';
+      document.getElementById('custom-amount-box').classList.remove('hidden');
+      document.getElementById('purchase-modal').classList.remove('hidden');
+    }
+
+    function closeModals() {
+      document.getElementById('fund-modal').classList.add('hidden');
+      document.getElementById('purchase-modal').classList.add('hidden');
+    }
+
+    async function handleFundWallet(e) {
+      e.preventDefault();
+      const amount = document.getElementById('fund-amount').value;
+      const token = localStorage.getItem('fatapay_token');
+
+      const res = await fetch('/api/wallet/fund', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ amount })
+      });
+      const data = await res.json();
+      closeModals();
+      if (data.success) {
+        showToast(data.message);
+        loadDashboard();
+      } else {
+        showToast(data.message, true);
+      }
+    }
+
+    async function handlePurchase(e) {
+      e.preventDefault();
+      const token = localStorage.getItem('fatapay_token');
+      const payload = {
+        service_code: document.getElementById('modal-srv-code').value,
+        recipient: document.getElementById('modal-recipient').value,
+        custom_amount: document.getElementById('modal-custom-amount').value
+      };
+
+      const res = await fetch('/api/services/purchase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      closeModals();
+      if (data.success) {
+        showToast(data.message);
+        loadDashboard();
+      } else {
+        showToast(data.message, true);
+      }
+    }
+
+    function copyReferral() {
+      if (!currentUser) return;
+      navigator.clipboard.writeText(currentUser.referral_code);
+      showToast(`An kwafi lambar gayyata: ${currentUser.referral_code}`);
+    }
+
+    loadDashboard();
+  </script>
 </body>
 </html>
