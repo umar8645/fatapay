@@ -1,180 +1,303 @@
 <!DOCTYPE html>
-<html lang="ha">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fatapay — Global VTU, Bills, Exam PINs & Identity Portal</title>
+  <title>FataPay — Fast & Affordable Global VTU, Bills & Identity Services</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .fatapay-bg {
+      background: radial-gradient(circle at 15% 10%, #2b2d7c 0%, #151744 45%, #0c3b3b 100%);
+    }
+    .fatapay-logo-badge {
+      background: linear-gradient(135deg, #4f6ef7 0%, #24b47e 100%);
+    }
+    .fatapay-btn {
+      background: linear-gradient(90deg, #5468ff 0%, #4658e8 100%);
+    }
+    .fatapay-btn:hover {
+      background: linear-gradient(90deg, #4357f0 0%, #3747cf 100%);
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen">
+<body class="fatapay-bg min-h-screen text-slate-900 flex flex-col justify-between">
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-5 right-5 z-50 hidden max-w-sm rounded-xl px-5 py-4 text-sm font-bold text-white shadow-2xl transition-all"></div>
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden max-w-sm rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-2xl"></div>
 
-  <!-- AUTH SCREEN (Login & Register) -->
-  <div id="auth-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 p-4">
-    <div class="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl">
-      <div class="text-center mb-8">
-        <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white text-2xl font-extrabold shadow-lg mb-3">
-          F
+  <!-- AUTHENTICATION VIEW -->
+  <div id="auth-screen" class="flex-1 flex flex-col items-center justify-center px-4 py-8">
+    <div class="w-full max-w-md rounded-[2rem] bg-white px-7 py-8 sm:px-9 sm:py-10 shadow-2xl">
+      <div class="text-center mb-7">
+        <div class="inline-flex items-center justify-center gap-2.5 mb-4">
+          <span class="fatapay-logo-badge h-10 w-10 rounded-xl flex items-center justify-center text-white font-extrabold text-xl shadow-md">
+            F
+          </span>
+          <span class="text-2xl font-extrabold tracking-tight text-slate-900">
+            Fata<span class="text-teal-600">Pay</span>
+          </span>
         </div>
-        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Fata<span class="text-emerald-600">pay</span></h1>
-        <p class="text-sm text-slate-500 mt-1">Manhajar kudi, Data, Bills, Exam PINs & NIN/BVN ta duniya baki daya</p>
+        <h1 id="auth-heading" class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">
+          Login to your account
+        </h1>
+        <p id="auth-subheading" class="text-sm text-slate-500 mt-1.5">
+          Enter your email and password to continue.
+        </p>
       </div>
 
-      <!-- Tabs -->
-      <div class="grid grid-cols-2 rounded-xl bg-slate-100 p-1 mb-6">
-        <button id="tab-login" type="button" onclick="switchAuthTab('login')" class="rounded-lg bg-white py-2.5 text-sm font-bold text-emerald-700 shadow-sm transition">Shiga Asusu</button>
-        <button id="tab-register" type="button" onclick="switchAuthTab('register')" class="rounded-lg py-2.5 text-sm font-semibold text-slate-600 transition">Bude Asusu</button>
-      </div>
-
-      <!-- Login Form -->
+      <!-- LOGIN FORM -->
       <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Imel (Email)</label>
-          <input type="email" id="login-email" required placeholder="sunanka@gmail.com" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none" />
+          <label for="login-email" class="block text-sm font-semibold text-slate-700 mb-1.5">Email</label>
+          <input
+            id="login-email"
+            type="email"
+            required
+            placeholder="Enter your email address"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+          />
         </div>
+
         <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Kalmar Sirri (Password)</label>
-          <input type="password" id="login-password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none" />
+          <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            required
+            placeholder="••••••••"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+          />
         </div>
-        <button type="submit" class="w-full rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 transition">
-          Shiga Fatapay
+
+        <div class="flex items-center justify-between pt-1 text-sm">
+          <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer select-none">
+            <input id="remember-me" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Remember me</span>
+          </label>
+          <button type="button" onclick="showToast('Contact support or use your registered email to reset password.')" class="font-semibold text-indigo-600 hover:underline">
+            Forgot password?
+          </button>
+        </div>
+
+        <button type="submit" class="fatapay-btn w-full rounded-xl py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition mt-2">
+          Login
         </button>
+
+        <div class="relative my-4 flex items-center justify-center">
+          <div class="border-t border-slate-200 w-full"></div>
+          <span class="bg-white px-3 text-xs text-slate-400">or</span>
+          <div class="border-t border-slate-200 w-full"></div>
+        </div>
+
+        <button type="button" onclick="switchAuthMode('register')" class="w-full rounded-xl border border-slate-200 bg-white py-3 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition flex items-center justify-center gap-2.5">
+          <span class="font-extrabold text-rose-500">G</span>
+          <span>Continue with Google</span>
+        </button>
+
+        <p class="text-center text-sm text-slate-500 pt-2">
+          New here?
+          <button type="button" onclick="switchAuthMode('register')" class="font-bold text-indigo-600 hover:underline">
+            Create an account
+          </button>
+        </p>
       </form>
 
-      <!-- Register Form -->
+      <!-- REGISTER FORM -->
       <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Cikakken Suna</label>
-          <input type="text" id="reg-name" required placeholder="Umar Muhammad" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Imel (Email)</label>
-          <input type="email" id="reg-email" required placeholder="umar@gmail.com" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Lambar Waya</label>
-          <input type="tel" id="reg-phone" required placeholder="08012345678" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Kalmar Sirri</label>
-          <input type="password" id="reg-password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Lambar Gayyata (Ba dole ba)</label>
-          <input type="text" id="reg-ref" placeholder="Misali: UMAR1234" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-        </div>
-        <button type="submit" class="w-full rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 transition">
-          Kirkiri Asusun Fatapay
+        <button type="button" onclick="showToast('Standard email and phone registration is active below.')" class="w-full rounded-xl border border-slate-200 bg-white py-3 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition flex items-center justify-center gap-2.5">
+          <span class="font-extrabold text-rose-500">G</span>
+          <span>Continue with Google</span>
         </button>
+
+        <div class="relative my-2 flex items-center justify-center">
+          <div class="border-t border-slate-200 w-full"></div>
+          <span class="bg-white px-2.5 text-[11px] text-slate-400 whitespace-nowrap">or create your account manually</span>
+          <div class="border-t border-slate-200 w-full"></div>
+        </div>
+
+        <div>
+          <label for="reg-name" class="block text-xs font-semibold text-slate-700 mb-1">Name</label>
+          <input
+            id="reg-name"
+            type="text"
+            required
+            placeholder="Enter your name"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="reg-email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+          <input
+            id="reg-email"
+            type="email"
+            required
+            placeholder="Enter your email"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="reg-phone" class="block text-xs font-semibold text-slate-700 mb-1">Phone number</label>
+          <input
+            id="reg-phone"
+            type="tel"
+            required
+            placeholder="Enter your phone number"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="reg-password" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+          <input
+            id="reg-password"
+            type="password"
+            required
+            placeholder="••••••••"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="reg-confirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirm password</label>
+          <input
+            id="reg-confirm"
+            type="password"
+            required
+            placeholder="••••••••"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="reg-ref" class="block text-xs font-semibold text-slate-700 mb-1">Referral code (optional)</label>
+          <input
+            id="reg-ref"
+            type="text"
+            placeholder="e.g. UMAR1234"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+          <input id="reg-terms" type="checkbox" checked required class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>I agree with the <span class="font-semibold text-indigo-600">terms and conditions.</span></span>
+        </label>
+
+        <button type="submit" class="fatapay-btn w-full rounded-xl py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition">
+          Create account
+        </button>
+
+        <p class="text-center text-xs text-slate-500 pt-1">
+          Already have an account?
+          <button type="button" onclick="switchAuthMode('login')" class="font-bold text-indigo-600 hover:underline">
+            Login
+          </button>
+        </p>
       </form>
     </div>
+
+    <footer class="mt-6 text-center text-xs text-white/75">
+      © 2026 Fata. All rights reserved.
+    </footer>
   </div>
 
-  <!-- MAIN DASHBOARD SCREEN -->
-  <div id="dashboard-screen" class="hidden min-h-screen flex flex-col">
-    <!-- Top Navbar -->
-    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3.5">
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboard-screen" class="hidden flex-1 flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3.5">
       <div class="max-w-6xl mx-auto flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-xl">F</div>
-          <div>
-            <span class="text-xl font-extrabold tracking-tight">Fata<span class="text-emerald-600">pay</span></span>
-            <span class="ml-1.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">GLOBAL</span>
-          </div>
+          <span class="fatapay-logo-badge h-9 w-9 rounded-xl flex items-center justify-center text-white font-extrabold text-lg">F</span>
+          <span class="text-xl font-extrabold tracking-tight text-slate-900">Fata<span class="text-teal-600">Pay</span></span>
         </div>
-        <div class="flex items-center gap-4">
-          <span id="nav-username" class="hidden sm:inline text-sm font-semibold text-slate-700"></span>
-          <button type="button" onclick="logout()" class="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 transition">Fita</button>
+        <div class="flex items-center gap-3">
+          <span id="nav-user" class="hidden sm:inline text-sm font-semibold text-slate-700"></span>
+          <button type="button" onclick="logout()" class="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 transition">
+            Logout
+          </button>
         </div>
       </div>
     </header>
 
     <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
-      <!-- Admin Profit Banner -->
-      <div id="admin-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-4">
+      <div id="admin-card" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span class="text-xs font-bold uppercase text-amber-700">Asusun Mai Kamfani (Admin Revenue)</span>
-          <h3 class="text-lg font-extrabold text-amber-950">Jimillar Ribar Da Aka Samu: <span id="admin-profit">₦0.00</span></h3>
+          <p class="text-xs font-bold uppercase text-amber-700">Admin Profit Summary</p>
+          <p class="text-lg font-extrabold text-amber-950">Total Net Profit: <span id="admin-profit">₦0.00</span></p>
         </div>
         <div class="text-sm font-semibold text-amber-800">
-          Jimillar Cinikayya: <span id="admin-tx-count">0</span>
+          Completed Orders: <span id="admin-tx-count">0</span>
         </div>
       </div>
 
-      <!-- Wallet Card & Quick Stats -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div class="md:col-span-2 rounded-3xl bg-gradient-to-r from-emerald-800 via-teal-800 to-slate-900 p-6 text-white shadow-xl flex flex-col justify-between">
+        <div class="md:col-span-2 rounded-3xl bg-white p-6 shadow-xl flex flex-col justify-between">
           <div class="flex items-start justify-between">
             <div>
-              <p class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Kudin Walet Dinka (Wallet Balance)</p>
-              <h2 id="wallet-balance" class="text-4xl font-extrabold mt-1">₦0.00</h2>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Wallet Balance</p>
+              <h2 id="wallet-balance" class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">₦0.00</h2>
             </div>
-            <span class="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm">Fast Network Ready ⚡</span>
+            <span class="rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-bold">Active</span>
           </div>
           <div class="mt-6 flex flex-wrap gap-3">
-            <button type="button" onclick="openFundModal()" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition shadow-lg">
-              + Saka Kudi (Fund Wallet)
+            <button type="button" onclick="openFundModal()" class="fatapay-btn rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-md transition">
+              + Fund Wallet
             </button>
-            <button type="button" onclick="copyReferral()" class="rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/25 transition">
-              Lambar Gayyata: <span id="ref-code" class="font-bold">...</span>
+            <button type="button" onclick="copyReferral()" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+              Referral Code: <span id="ref-code" class="font-bold text-indigo-600">---</span>
             </button>
           </div>
         </div>
 
-        <!-- Quick Service Launcher -->
-        <div class="rounded-3xl bg-white p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="rounded-3xl bg-white p-6 shadow-xl flex flex-col justify-between">
           <div>
-            <h3 class="text-sm font-bold uppercase text-slate-500">Biyan Gaggawa</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Katin waya da wutar lantarki nan take</p>
+            <h3 class="text-sm font-bold uppercase text-slate-400">Instant Utilities</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Airtime & electricity bill payment</p>
           </div>
           <div class="space-y-2.5 mt-4">
-            <button type="button" onclick="openDynamicModal('AIRTIME_ANY', 'Sayen Katin Waya (2% Ragi)')" class="w-full rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 p-3 text-left text-sm font-bold transition flex justify-between items-center">
-              <span>📱 Sayen Airtime (All Networks)</span>
+            <button type="button" onclick="openDynamicModal('AIRTIME_ANY', 'Buy Airtime (2% Discount)')" class="w-full rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 p-3 text-left text-sm font-bold text-slate-800 transition flex justify-between">
+              <span>Buy Airtime</span>
               <span>→</span>
             </button>
-            <button type="button" onclick="openDynamicModal('ELECTRICITY_BILL', 'Biyan Kudin Wutar Lantarki')" class="w-full rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 p-3 text-left text-sm font-bold transition flex justify-between items-center">
-              <span>⚡ Biyan Wutar Lantarki (PHCN)</span>
+            <button type="button" onclick="openDynamicModal('ELECTRICITY_BILL', 'Pay Electricity Bill')" class="w-full rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 p-3 text-left text-sm font-bold text-slate-800 transition flex justify-between">
+              <span>Electricity Bill</span>
               <span>→</span>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Services Catalog -->
-      <section class="rounded-3xl bg-white p-6 border border-slate-200 shadow-sm">
+      <section class="rounded-3xl bg-white p-6 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
-            <h3 class="text-lg font-extrabold text-slate-900">Ayyukan Fatapay (Farashi Mai Rahusa)</h3>
-            <p class="text-xs text-slate-500">Zabi sabis din da kake so don saye ko yi wa abokin ciniki</p>
+            <h3 class="text-lg font-extrabold text-slate-900">Available Services</h3>
+            <p class="text-xs text-slate-500">Data, Education PINs, and Identity Verification</p>
           </div>
           <div class="flex gap-2 flex-wrap">
-            <button type="button" onclick="filterServices('all')" class="srv-filter rounded-lg bg-emerald-600 text-white px-3 py-1.5 text-xs font-bold">Duka</button>
-            <button type="button" onclick="filterServices('data')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Data</button>
-            <button type="button" onclick="filterServices('education')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Jarabawa (WAEC/JAMB)</button>
-            <button type="button" onclick="filterServices('identity')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">NIN / BVN / CAC</button>
+            <button type="button" onclick="filterServices('all')" class="rounded-lg bg-indigo-600 text-white px-3 py-1.5 text-xs font-bold">All</button>
+            <button type="button" onclick="filterServices('data')" class="rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Data</button>
+            <button type="button" onclick="filterServices('education')" class="rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Exams</button>
+            <button type="button" onclick="filterServices('identity')" class="rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">NIN / BVN / CAC</button>
           </div>
         </div>
-
         <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
 
-      <!-- Recent Transactions -->
-      <section class="rounded-3xl bg-white p-6 border border-slate-200 shadow-sm">
-        <h3 class="text-lg font-extrabold text-slate-900 mb-4">Tarihin Cinikayya (Recent Transactions)</h3>
+      <section class="rounded-3xl bg-white p-6 shadow-xl">
+        <h3 class="text-lg font-extrabold text-slate-900 mb-4">Transaction History</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead>
-              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="py-3 px-2">Sabis</th>
-                <th class="py-3 px-2">Mai Karba</th>
-                <th class="py-3 px-2">Adadi</th>
-                <th class="py-3 px-2">Yanayi</th>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
+                <th class="py-3 px-2">Service</th>
+                <th class="py-3 px-2">Recipient</th>
+                <th class="py-3 px-2">Amount</th>
+                <th class="py-3 px-2">Status</th>
                 <th class="py-3 px-2">Reference</th>
               </tr>
             </thead>
@@ -183,86 +306,98 @@
         </div>
       </section>
     </main>
+
+    <footer class="py-5 text-center text-xs text-white/75">
+      © 2026 Fata. All rights reserved.
+    </footer>
   </div>
 
-  <!-- MODAL: FUND WALLET -->
+  <!-- FUND WALLET MODAL -->
   <div id="fund-modal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
-      <h3 class="text-xl font-extrabold text-slate-900">Saka Kudi a Walet</h3>
-      <p class="text-xs text-slate-500 mt-1">Shigar da adadin kudin da kake son karawa (₦)</p>
+      <h3 class="text-xl font-extrabold text-slate-900">Fund Wallet</h3>
+      <p class="text-xs text-slate-500 mt-1">Enter amount in Naira (₦)</p>
       <form onsubmit="handleFundWallet(event)" class="mt-4 space-y-4">
-        <input type="number" id="fund-amount" min="100" required placeholder="Misali: 2000" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-base font-bold focus:border-emerald-500 focus:outline-none" />
+        <input id="fund-amount" type="number" min="100" required placeholder="e.g. 2000" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-base font-bold focus:border-indigo-500 focus:outline-none" />
         <div class="flex gap-3">
-          <button type="button" onclick="closeModals()" class="flex-1 rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Soke</button>
-          <button type="submit" class="flex-1 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700">Biya Yanzu</button>
+          <button type="button" onclick="closeModals()" class="flex-1 rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Cancel</button>
+          <button type="submit" class="fatapay-btn flex-1 rounded-xl py-3 text-sm font-bold text-white">Continue</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: PURCHASE SERVICE -->
+  <!-- PURCHASE MODAL -->
   <div id="purchase-modal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
-      <h3 id="modal-srv-title" class="text-xl font-extrabold text-slate-900">Sayen Sabis</h3>
-      <p id="modal-srv-price" class="text-sm font-bold text-emerald-600 mt-1"></p>
+      <h3 id="modal-title" class="text-xl font-extrabold text-slate-900">Purchase Service</h3>
+      <p id="modal-subtitle" class="text-sm font-bold text-indigo-600 mt-1"></p>
       <form onsubmit="handlePurchase(event)" class="mt-4 space-y-4">
-        <input type="hidden" id="modal-srv-code" />
+        <input id="modal-code" type="hidden" />
         <div>
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Lambar Waya / NIN / BVN / Meter Number</label>
-          <input type="text" id="modal-recipient" required placeholder="Shigar da lamba..." class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none" />
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Phone / NIN / BVN / Meter Number</label>
+          <input id="modal-recipient" type="text" required placeholder="Enter recipient details" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-indigo-500 focus:outline-none" />
         </div>
-        <div id="custom-amount-box" class="hidden">
-          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Adadin Kudi (₦)</label>
-          <input type="number" id="modal-custom-amount" min="50" placeholder="Misali: 500" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none" />
+        <div id="modal-amount-wrap" class="hidden">
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Amount (₦)</label>
+          <input id="modal-amount" type="number" min="50" placeholder="e.g. 500" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-indigo-500 focus:outline-none" />
         </div>
         <div class="flex gap-3">
-          <button type="button" onclick="closeModals()" class="flex-1 rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Rufe</button>
-          <button type="submit" class="flex-1 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700">Tabbatar da Saye</button>
+          <button type="button" onclick="closeModals()" class="flex-1 rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Close</button>
+          <button type="submit" class="fatapay-btn flex-1 rounded-xl py-3 text-sm font-bold text-white">Pay Now</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
-    let allServices = [];
+    let servicesCache = [];
     let currentUser = null;
 
-    function showToast(message, isError = false) {
+    function showToast(msg, isError = false) {
       const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.className = `fixed top-5 right-5 z-50 max-w-sm rounded-xl px-5 py-4 text-sm font-bold text-white shadow-2xl transition-all ${
-        isError ? 'bg-rose-600' : 'bg-emerald-600'
+      toast.textContent = msg;
+      toast.className = `fixed top-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-2xl ${
+        isError ? 'bg-rose-600' : 'bg-slate-900'
       }`;
       toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 4000);
+      setTimeout(() => toast.classList.add('hidden'), 3800);
     }
 
-    function switchAuthTab(tab) {
+    function switchAuthMode(mode) {
       const loginForm = document.getElementById('login-form');
       const regForm = document.getElementById('register-form');
-      const tabLogin = document.getElementById('tab-login');
-      const tabReg = document.getElementById('tab-register');
+      const heading = document.getElementById('auth-heading');
+      const subheading = document.getElementById('auth-subheading');
 
-      if (tab === 'login') {
-        loginForm.classList.remove('hidden');
-        regForm.classList.add('hidden');
-        tabLogin.className = 'rounded-lg bg-white py-2.5 text-sm font-bold text-emerald-700 shadow-sm transition';
-        tabReg.className = 'rounded-lg py-2.5 text-sm font-semibold text-slate-600 transition';
-      } else {
+      if (mode === 'register') {
         loginForm.classList.add('hidden');
         regForm.classList.remove('hidden');
-        tabReg.className = 'rounded-lg bg-white py-2.5 text-sm font-bold text-emerald-700 shadow-sm transition';
-        tabLogin.className = 'rounded-lg py-2.5 text-sm font-semibold text-slate-600 transition';
+        heading.textContent = 'Create your account';
+        subheading.textContent = 'Join Fata in a minute — fast & affordable.';
+      } else {
+        regForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        heading.textContent = 'Login to your account';
+        subheading.textContent = 'Enter your email and password to continue.';
       }
     }
 
     async function handleRegister(e) {
       e.preventDefault();
+      const password = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+
+      if (password !== confirm) {
+        showToast('Passwords do not match.', true);
+        return;
+      }
+
       const payload = {
         full_name: document.getElementById('reg-name').value,
         email: document.getElementById('reg-email').value,
         phone: document.getElementById('reg-phone').value,
-        password: document.getElementById('reg-password').value,
+        password,
         referred_by: document.getElementById('reg-ref').value
       };
 
@@ -307,6 +442,7 @@
       localStorage.removeItem('fatapay_token');
       document.getElementById('dashboard-screen').classList.add('hidden');
       document.getElementById('auth-screen').classList.remove('hidden');
+      switchAuthMode('login');
     }
 
     async function loadDashboard() {
@@ -317,30 +453,29 @@
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
-
       if (!data.success) {
         logout();
         return;
       }
 
       currentUser = data.user;
-      allServices = data.services;
+      servicesCache = data.services || [];
 
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('dashboard-screen').classList.remove('hidden');
 
-      document.getElementById('nav-username').textContent = `Barka, ${currentUser.full_name}`;
+      document.getElementById('nav-user').textContent = currentUser.full_name;
       document.getElementById('wallet-balance').textContent = `₦${Number(currentUser.wallet_balance).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
       document.getElementById('ref-code').textContent = currentUser.referral_code;
 
       if (data.adminStats) {
-        document.getElementById('admin-banner').classList.remove('hidden');
+        document.getElementById('admin-card').classList.remove('hidden');
         document.getElementById('admin-profit').textContent = `₦${Number(data.adminStats.total_profit || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
         document.getElementById('admin-tx-count').textContent = data.adminStats.total_tx || 0;
       }
 
-      renderServices(allServices);
-      renderTransactions(data.transactions);
+      renderServices(servicesCache);
+      renderTransactions(data.transactions || []);
     }
 
     function renderServices(list) {
@@ -348,45 +483,45 @@
       grid.innerHTML = list
         .map(
           (srv) => `
-        <div class="rounded-2xl border border-slate-200 p-4 hover:border-emerald-500 hover:shadow-md transition flex flex-col justify-between bg-slate-50/50">
-          <div>
-            <span class="inline-block rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald-800">${srv.category}</span>
-            <h4 class="text-sm font-bold text-slate-900 mt-2">${srv.name}</h4>
+          <div class="rounded-2xl border border-slate-200 p-4 hover:border-indigo-400 transition flex flex-col justify-between bg-slate-50/40">
+            <div>
+              <span class="inline-block rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold uppercase text-indigo-700">${srv.category}</span>
+              <h4 class="text-sm font-bold text-slate-900 mt-2">${srv.name}</h4>
+            </div>
+            <div class="mt-4 flex items-center justify-between">
+              <span class="text-base font-extrabold text-slate-900">₦${Number(srv.selling_price).toLocaleString()}</span>
+              <button type="button" onclick="openServiceModal('${srv.code}', '${srv.name.replace(/'/g, "\\'")}', ${srv.selling_price})" class="fatapay-btn rounded-xl px-3.5 py-2 text-xs font-bold text-white transition">
+                Buy
+              </button>
+            </div>
           </div>
-          <div class="mt-4 flex items-center justify-between">
-            <span class="text-base font-extrabold text-emerald-700">₦${Number(srv.selling_price).toLocaleString()}</span>
-            <button type="button" onclick="openServiceModal('${srv.code}', '${srv.name}', ${srv.selling_price})" class="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-600 transition">
-              Saya
-            </button>
-          </div>
-        </div>
-      `
+        `
         )
         .join('');
     }
 
-    function filterServices(cat) {
-      if (cat === 'all') renderServices(allServices);
-      else renderServices(allServices.filter((s) => s.category === cat));
+    function filterServices(category) {
+      if (category === 'all') renderServices(servicesCache);
+      else renderServices(servicesCache.filter((s) => s.category === category));
     }
 
     function renderTransactions(txs) {
       const tbody = document.getElementById('tx-table-body');
       if (!txs.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-xs">Ba a yi wani ciniki ba tukuna.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">No transactions yet.</td></tr>`;
         return;
       }
       tbody.innerHTML = txs
         .map(
           (tx) => `
-        <tr>
-          <td class="py-3 px-2 font-bold text-slate-800">${tx.service_name}</td>
-          <td class="py-3 px-2 text-slate-600">${tx.recipient}</td>
-          <td class="py-3 px-2 font-extrabold text-slate-900">₦${Number(tx.selling_price).toLocaleString()}</td>
-          <td class="py-3 px-2"><span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">${tx.status}</span></td>
-          <td class="py-3 px-2 font-mono text-xs text-slate-400">${tx.reference}</td>
-        </tr>
-      `
+          <tr>
+            <td class="py-3 px-2 font-semibold text-slate-800">${tx.service_name}</td>
+            <td class="py-3 px-2 text-slate-600">${tx.recipient}</td>
+            <td class="py-3 px-2 font-bold text-slate-900">₦${Number(tx.selling_price).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</td>
+            <td class="py-3 px-2"><span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">${tx.status}</span></td>
+            <td class="py-3 px-2 font-mono text-xs text-slate-400">${tx.reference}</td>
+          </tr>
+        `
         )
         .join('');
     }
@@ -396,18 +531,18 @@
     }
 
     function openServiceModal(code, name, price) {
-      document.getElementById('modal-srv-code').value = code;
-      document.getElementById('modal-srv-title').textContent = name;
-      document.getElementById('modal-srv-price').textContent = `Farashi: ₦${Number(price).toLocaleString()}`;
-      document.getElementById('custom-amount-box').classList.add('hidden');
+      document.getElementById('modal-code').value = code;
+      document.getElementById('modal-title').textContent = name;
+      document.getElementById('modal-subtitle').textContent = `Price: ₦${Number(price).toLocaleString()}`;
+      document.getElementById('modal-amount-wrap').classList.add('hidden');
       document.getElementById('purchase-modal').classList.remove('hidden');
     }
 
     function openDynamicModal(code, title) {
-      document.getElementById('modal-srv-code').value = code;
-      document.getElementById('modal-srv-title').textContent = title;
-      document.getElementById('modal-srv-price').textContent = 'Shigar da adadin kudin da kake so';
-      document.getElementById('custom-amount-box').classList.remove('hidden');
+      document.getElementById('modal-code').value = code;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-subtitle').textContent = 'Enter amount and recipient details';
+      document.getElementById('modal-amount-wrap').classList.remove('hidden');
       document.getElementById('purchase-modal').classList.remove('hidden');
     }
 
@@ -440,9 +575,9 @@
       e.preventDefault();
       const token = localStorage.getItem('fatapay_token');
       const payload = {
-        service_code: document.getElementById('modal-srv-code').value,
+        service_code: document.getElementById('modal-code').value,
         recipient: document.getElementById('modal-recipient').value,
-        custom_amount: document.getElementById('modal-custom-amount').value
+        custom_amount: document.getElementById('modal-amount').value
       };
 
       const res = await fetch('/api/services/purchase', {
@@ -463,7 +598,7 @@
     function copyReferral() {
       if (!currentUser) return;
       navigator.clipboard.writeText(currentUser.referral_code);
-      showToast(`An kwafi lambar gayyata: ${currentUser.referral_code}`);
+      showToast(`Copied referral code: ${currentUser.referral_code}`);
     }
 
     loadDashboard();
