@@ -70,6 +70,7 @@ db.serialize(() => {
     selling_price REAL NOT NULL,
     profit REAL NOT NULL,
     provider_ref TEXT,
+    delivery_details TEXT,
     status TEXT DEFAULT 'completed',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(user_id) REFERENCES users(id)
@@ -86,6 +87,9 @@ db.serialize(() => {
     selling_price REAL NOT NULL,
     active INTEGER DEFAULT 1
   )`);
+
+  // Safe migration if transactions table already existed without delivery_details
+  db.run(`ALTER TABLE transactions ADD COLUMN delivery_details TEXT`, () => {});
 
   const catalog = [
     ['MTN_1GB_SME', 'data', 'MTN', 'MTN 1GB SME Data', 'Valid 30 days • Instant top-up', 255, 275],
@@ -231,8 +235,17 @@ app.post('/api/auth/login', (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
+    const effectiveRole =
+      process.env.ADMIN_EMAIL && user.email.toLowerCase() === process.env.ADMIN_EMAIL.toLowerCase().trim()
+        ? 'admin'
+        : user.role;
+
+    if (effectiveRole !== user.role) {
+      db.run(`UPDATE users SET role = ? WHERE id = ?`, [effectiveRole, user.id]);
+    }
+
     const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role },
+      { id: user.id, email: user.email, role: effectiveRole },
       JWT_SECRET,
       { expiresIn: '7d' }
     );
@@ -250,7 +263,7 @@ app.get('/api/dashboard', authenticateToken, (req, res) => {
         return res.status(404).json({ success: false, message: 'User profile not found.' });
       }
 
-      db.all(`SELECT * FROM services WHERE active = 1 ORDER BY id ASC`, [], (srvErr, services) => {
+      db.all(`SELECT * FROM services ORDER BY id ASC`, [], (srvErr, services) => {
         db.all(
           `SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 50`,
           [req.user.id],
@@ -272,8 +285,16 @@ app.get('/api/dashboard', authenticateToken, (req, res) => {
                  FROM transactions WHERE status = 'completed'`,
                 [],
                 (statErr, stats) => {
-                  payload.adminStats = stats || { total_profit: 0, total_tx: 0 };
-                  return res.json(payload);
+                  db.all(
+                    `SELECT id, full_name, email, phone, wallet_balance, role, created_at
+                     FROM users ORDER BY id DESC LIMIT 100`,
+                    [],
+                    (uErr, allUsers) => {
+                      payload.adminStats = stats || { total_profit: 0, total_tx: 0 };
+                      payload.adminUsers = allUsers || [];
+                      return res.json(payload);
+                    }
+                  );
                 }
               );
             } else {
@@ -282,6 +303,31 @@ app.get('/api/dashboard', authenticateToken, (req, res) => {
           }
         );
       });
+    }
+  );
+});
+
+app.post('/api/admin/services/update', authenticateToken, (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ success: false, message: 'Admin privileges required.' });
+  }
+  const { code, cost_price, selling_price, active } = req.body;
+  const costNum = Number(cost_price);
+  const sellNum = Number(selling_price);
+  const actNum = Number(active) === 0 ? 0 : 1;
+
+  if (!code || !Number.isFinite(costNum) || !Number.isFinite(sellNum) || costNum < 0 || sellNum <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid service pricing values.' });
+  }
+
+  db.run(
+    `UPDATE services SET cost_price = ?, selling_price = ?, active = ? WHERE code = ?`,
+    [costNum, sellNum, actNum, String(code).trim()],
+    function (err) {
+      if (err || this.changes === 0) {
+        return res.status(404).json({ success: false, message: 'Service not found.' });
+      }
+      return res.json({ success: true, message: `${code} updated successfully.` });
     }
   );
 });
@@ -335,8 +381,8 @@ app.post('/api/wallet/fund', authenticateToken, async (req, res) => {
         }
 
         db.run(
-          `INSERT INTO transactions (user_id, reference, category, service_name, recipient, search_method, cost_price, selling_price, profit, provider_ref, status)
-           VALUES (?, ?, 'wallet', 'Wallet Funding', 'FataPay NGN Wallet', 'Gateway', ?, ?, 0, ?, 'completed')`,
+          `INSERT INTO transactions (user_id, reference, category, service_name, recipient, search_method, cost_price, selling_price, profit, provider_ref, delivery_details, status)
+           VALUES (?, ?, 'wallet', 'Wallet Funding', 'FataPay NGN Wallet', 'Gateway', ?, ?, 0, ?, 'Wallet Credited', 'completed')`,
           [req.user.id, providerRef, verifiedAmount, verifiedAmount, providerRef],
           function (insErr) {
             if (insErr) {
@@ -352,6 +398,7 @@ app.post('/api/wallet/fund', authenticateToken, async (req, res) => {
                 service_name: 'Wallet Funding',
                 recipient: 'FataPay NGN Wallet',
                 search_method: 'Gateway',
+                delivery_details: 'Wallet Credited',
                 amount: verifiedAmount,
                 status: 'completed'
               }
@@ -426,14 +473,19 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
     const ref = `FP-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const profit = Number((sellingPrice - costPrice).toFixed(2));
     let providerRef = ref;
+    let deliveryDetails = `Processed via ${methodLabel}`;
 
     if (hasLiveVtuProvider()) {
       try {
         const baseUrl = process.env.VTU_API_BASE_URL.trim().replace(/\/+$/, '');
+        const vendPath = (process.env.VTU_VEND_PATH || '/vend').trim();
+        const cleanPath = vendPath.startsWith('/') ? vendPath : `/${vendPath}`;
+
         const apiRes = await axios.post(
-          `${baseUrl}/vend`,
+          `${baseUrl}${cleanPath}`,
           {
             service_code: code,
+            category,
             search_method: methodLabel,
             recipient: cleanRecipient,
             extra_info: extra_info || '',
@@ -448,13 +500,37 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
             timeout: 20000
           }
         );
-        if (apiRes.data && apiRes.data.reference) {
-          providerRef = String(apiRes.data.reference);
+
+        const apiPayload = (apiRes && apiRes.data) || {};
+        const nested = apiPayload.data && typeof apiPayload.data === 'object' ? apiPayload.data : {};
+        if (apiPayload.reference || nested.reference) {
+          providerRef = String(apiPayload.reference || nested.reference);
+        }
+
+        const tokenOrPin =
+          nested.token ||
+          nested.pin ||
+          nested.voucher ||
+          apiPayload.token ||
+          apiPayload.pin ||
+          apiPayload.voucher ||
+          '';
+        const serialVal = nested.serial || apiPayload.serial || '';
+        const msgVal = nested.message || apiPayload.message || '';
+
+        if (tokenOrPin && serialVal) {
+          deliveryDetails = `PIN/Token: ${tokenOrPin} | Serial: ${serialVal}`;
+        } else if (tokenOrPin) {
+          deliveryDetails = `PIN/Token: ${tokenOrPin}`;
+        } else if (msgVal) {
+          deliveryDetails = String(msgVal);
+        } else {
+          deliveryDetails = `Completed • Provider Ref: ${providerRef}`;
         }
       } catch (apiErr) {
         return res.status(502).json({
           success: false,
-          message: 'Upstream provider failed to process order. Your wallet was not charged.'
+          message: 'Provider API could not complete this request. Your wallet was not charged.'
         });
       }
     }
@@ -472,9 +548,21 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
           }
 
           db.run(
-            `INSERT INTO transactions (user_id, reference, category, service_name, recipient, search_method, cost_price, selling_price, profit, provider_ref, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')`,
-            [user.id, ref, category, serviceName, formattedRecipient, methodLabel, costPrice, sellingPrice, profit, providerRef],
+            `INSERT INTO transactions (user_id, reference, category, service_name, recipient, search_method, cost_price, selling_price, profit, provider_ref, delivery_details, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed')`,
+            [
+              user.id,
+              ref,
+              category,
+              serviceName,
+              formattedRecipient,
+              methodLabel,
+              costPrice,
+              sellingPrice,
+              profit,
+              providerRef,
+              deliveryDetails
+            ],
             function (insErr) {
               if (insErr) {
                 db.run('ROLLBACK');
@@ -490,6 +578,7 @@ app.post('/api/services/purchase', authenticateToken, async (req, res) => {
                   service_name: serviceName,
                   recipient: formattedRecipient,
                   search_method: methodLabel,
+                  delivery_details: deliveryDetails,
                   amount: sellingPrice,
                   status: 'completed'
                 }
