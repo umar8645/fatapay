@@ -1,1 +1,233 @@
+<!DOCTYPE html>
+<html lang="ha">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fatapay — Global VTU, Bills, Exam PINs & Identity Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
 
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden max-w-sm rounded-xl px-5 py-4 text-white shadow-2xl transition-all duration-300"></div>
+
+  <!-- AUTH SCREEN (Login & Register) -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl">
+      <div class="text-center mb-8">
+        <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white text-2xl font-extrabold shadow-lg mb-3">
+          F
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Fata<span class="text-emerald-600">pay</span></h1>
+        <p class="text-sm text-slate-500 mt-1">Manhajar kudi, Data, Bills, Exam PINs & NIN/BVN ta duniya baki daya</p>
+      </div>
+
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 rounded-xl bg-slate-100 p-1 mb-6">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="rounded-lg bg-white py-2.5 text-sm font-bold text-emerald-700 shadow-sm transition">Shiga Asusu</button>
+        <button id="tab-register" onclick="switchAuthTab('register')" class="rounded-lg py-2.5 text-sm font-semibold text-slate-600 transition">Bude Asusu</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Imel (Email)</label>
+          <input type="email" id="login-email" required placeholder="sunanka@gmail.com" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Kalmar Sirri (Password)</label>
+          <input type="password" id="login-password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 transition">
+          Shiga Fatapay
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Cikakken Suna</label>
+          <input type="text" id="reg-name" required placeholder="Umar Muhammad" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Imel (Email)</label>
+          <input type="email" id="reg-email" required placeholder="umar@gmail.com" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Lambar Waya</label>
+          <input type="tel" id="reg-phone" required placeholder="08012345678" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Kalmar Sirri</label>
+          <input type="password" id="reg-password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Lambar Gayyata (Ba dole ba)</label>
+          <input type="text" id="reg-ref" placeholder="Misali: UMAR1234" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 transition">
+          Kirkiri Asusun Fatapay
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN DASHBOARD SCREEN -->
+  <div id="dashboard-screen" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3.5">
+      <div class="max-w-6xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-xl">F</div>
+          <div>
+            <span class="text-xl font-extrabold tracking-tight">Fata<span class="text-emerald-600">pay</span></span>
+            <span class="ml-1.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">GLOBAL</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <span id="nav-username" class="hidden sm:inline text-sm font-semibold text-slate-700"></span>
+          <button onclick="logout()" class="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 transition">Fita</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+      <!-- Admin Profit Banner (Visible only to Admin) -->
+      <div id="admin-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase text-amber-700">Asusun Mai Kamfani (Admin Revenue)</span>
+          <h3 class="text-lg font-extrabold text-amber-950">Jimillar Ribar Da Aka Samu: <span id="admin-profit">₦0.00</span></h3>
+        </div>
+        <div class="text-sm font-semibold text-amber-800">
+          Jimillar Cinikayya: <span id="admin-tx-count">0</span>
+        </div>
+      </div>
+
+      <!-- Wallet Card & Quick Stats -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="md:col-span-2 rounded-3xl bg-gradient-to-r from-emerald-800 via-teal-800 to-slate-900 p-6 text-white shadow-xl flex flex-col justify-between">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Kudin Walet Dinka (Wallet Balance)</p>
+              <h2 id="wallet-balance" class="text-4xl font-extrabold mt-1">₦0.00</h2>
+            </div>
+            <span class="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm">Fast Network Ready ⚡</span>
+          </div>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <button onclick="openFundModal()" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition shadow-lg">
+              + Saka Kudi (Fund Wallet)
+            </button>
+            <button onclick="copyReferral()" class="rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/25 transition">
+              Lambar Gayyata: <span id="ref-code" class="font-bold">...</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Service Launcher -->
+        <div class="rounded-3xl bg-white p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-bold uppercase text-slate-500">Biyan Gaggawa</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Katin waya da wutar lantarki nan take</p>
+          </div>
+          <div class="space-y-2.5 mt-4">
+            <button onclick="openDynamicModal('AIRTIME_ANY', 'Sayen Katin Waya (2% Ragi)')" class="w-full rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 p-3 text-left text-sm font-bold transition flex justify-between items-center">
+              <span>📱 Sayen Airtime (All Networks)</span>
+              <span>→</span>
+            </button>
+            <button onclick="openDynamicModal('ELECTRICITY_BILL', 'Biyan Kudin Wutar Lantarki')" class="w-full rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 p-3 text-left text-sm font-bold transition flex justify-between items-center">
+              <span>⚡ Biyan Wutar Lantarki (PHCN)</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Services Catalog -->
+      <section class="rounded-3xl bg-white p-6 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Ayyukan Fatapay (Farashi Mai Rahusa)</h3>
+            <p class="text-xs text-slate-500">Zabi sabis din da kake so don saye ko yi wa abokin ciniki</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button onclick="filterServices('all')" class="srv-filter rounded-lg bg-emerald-600 text-white px-3 py-1.5 text-xs font-bold">Duka</button>
+            <button onclick="filterServices('data')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Data</button>
+            <button onclick="filterServices('education')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">Jarabawa (WAEC/JAMB)</button>
+            <button onclick="filterServices('identity')" class="srv-filter rounded-lg bg-slate-100 text-slate-700 px-3 py-1.5 text-xs font-bold">NIN / BVN / CAC</button>
+          </div>
+        </div>
+
+        <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- Recent Transactions -->
+      <section class="rounded-3xl bg-white p-6 border border-slate-200 shadow-sm">
+        <h3 class="text-lg font-extrabold text-slate-900 mb-4">Tarihin Cinikayya (Recent Transactions)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-3 px-2">Sabis</th>
+                <th class="py-3 px-2">Mai Karba</th>
+                <th class="py-3 px-2">Adadi</th>
+                <th class="py-3 px-2">Yanayi</th>
+                <th class="py-3 px-2">Reference</th>
+              </tr>
+            </thead>
+            <tbody id="tx-table-body" class="divide-y divide-slate-100">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: FUND WALLET -->
+  <div id="fund-modal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-xl font-extrabold text-slate-900">Saka Kudi a Walet</h3>
+      <p class="text-xs text-slate-500 mt-1">Shigar da adadin kudin da kake son karawa (₦)</p>
+      <form onsubmit="handleFundWallet(event)" class="mt-4 space-y-4">
+        <input type="number" id="fund-amount" min="100" required placeholder="Misali: 2000" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-base font-bold focus:border-emerald-500 focus:outline-none" />
+        <div class="flex gap-3">
+          <button type="button" onclick="closeModals()" class="flex-1 rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Soke</button>
+          <button type="submit" class="flex-1 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700">Biya Yanzu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PURCHASE SERVICE -->
+  <div id="purchase-modal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="modal-srv-title" class="text-xl font-extrabold text-slate-900">Sayen Sabis</h3>
+      <p id="modal-srv-price" class="text-sm font-bold text-emerald-600 mt-1"></p>
+      <form onsubmit="handlePurchase(event)" class="mt-4 space-y-4">
+        <input type="hidden" id="modal-srv-code" />
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Lambar Waya / NIN / BVN / Meter Number</label>
+          <input type="text" id="modal-recipient" required placeholder="Shigar da lamba..." class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div id="custom-amount-box" class="hidden">
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Adadin Kudi (₦)</label>
+          <input type="number" id="modal-custom-amount" min="50" placeholder="Misali: 500" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div class="flex gap-3">
+          <button type="button" onclick="closeModals()" class="flex-1 rounded-xl bg-slate-100 py-3 text-sm font-bold text-slate-700">Rufe</button>
+          <button type="submit" class="flex-1 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700">Tabbatar da Saye</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
