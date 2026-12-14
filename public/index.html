@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FataPay — Global VTU, Bills, JAMB, Exam PINs & Multi-Method Identity</title>
+  <title>FataPay — Fast VTU, Bills, JAMB, Exam PINs & Identity Services</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -12,9 +12,6 @@
     }
     .fatapay-bg {
       background: radial-gradient(circle at 12% 12%, #2b2d7c 0%, #151744 48%, #0b3d3b 100%);
-    }
-    .fatapay-logo {
-      background: linear-gradient(135deg, #4f6ef7 0%, #24b47e 100%);
     }
     .fatapay-btn {
       background: linear-gradient(90deg, #5468ff 0%, #4357f0 100%);
@@ -32,13 +29,25 @@
   <!-- AUTHENTICATION SCREEN -->
   <div id="auth-screen" class="flex-1 flex flex-col items-center justify-center px-4 py-8">
     <div class="w-full max-w-md rounded-[2rem] bg-white px-7 py-8 sm:px-9 sm:py-10 shadow-2xl">
-      <div class="text-center mb-7">
-        <div class="inline-flex items-center justify-center gap-2.5 mb-4">
-          <span class="fatapay-logo h-10 w-10 rounded-xl flex items-center justify-center text-white font-extrabold text-xl shadow-md">F</span>
+      <div class="text-center mb-6">
+        <!-- Official FataPay SVG Logo -->
+        <div class="inline-flex items-center justify-center gap-2.5 mb-3">
+          <svg class="h-10 w-10 drop-shadow" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="FataPay Logo">
+            <defs>
+              <linearGradient id="fpGradAuth" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#4F6EF7"/>
+                <stop offset="55%" stop-color="#1EA896"/>
+                <stop offset="100%" stop-color="#16A34A"/>
+              </linearGradient>
+            </defs>
+            <rect width="48" height="48" rx="14" fill="url(#fpGradAuth)"/>
+            <path d="M15 14H34V19.5H21V22.5H31V28H21V35H15V14Z" fill="#FFFFFF"/>
+            <circle cx="34.5" cy="32.5" r="4.5" fill="#FACC15"/>
+          </svg>
           <span class="text-2xl font-extrabold tracking-tight text-slate-900">Fata<span class="text-teal-600">Pay</span></span>
         </div>
-        <h1 id="auth-heading" class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">Login to your account</h1>
-        <p id="auth-subheading" class="text-sm text-slate-500 mt-1.5">Enter your email and password to continue.</p>
+        <h1 id="auth-heading" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900">Login to your account</h1>
+        <p id="auth-subheading" class="text-xs sm:text-sm text-slate-500 mt-1">Enter your email and password to continue.</p>
       </div>
 
       <!-- LOGIN FORM -->
@@ -51,7 +60,7 @@
           <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
           <input id="login-password" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-indigo-500 focus:outline-none" />
         </div>
-        <div class="flex items-center justify-between pt-1 text-sm">
+        <div class="flex items-center justify-between pt-1 text-xs sm:text-sm">
           <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer select-none">
             <input type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600" />
             <span>Remember me</span>
@@ -79,8 +88,8 @@
       </form>
 
       <!-- REGISTER FORM -->
-      <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
-        <button type="button" onclick="showToast('Fill in your details below to create your FataPay account.')" class="w-full rounded-xl border border-slate-200 bg-white py-3 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition flex items-center justify-center gap-2.5">
+      <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3 hidden">
+        <button type="button" onclick="showToast('Fill in your details below to create your FataPay account.')" class="w-full rounded-xl border border-slate-200 bg-white py-2.5 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition flex items-center justify-center gap-2.5">
           <span class="font-extrabold text-rose-500">G</span>
           <span>Continue with Google</span>
         </button>
@@ -91,27 +100,27 @@
         </div>
         <div>
           <label for="reg-name" class="block text-xs font-semibold text-slate-700 mb-1">Name</label>
-          <input id="reg-name" type="text" required placeholder="Enter your name" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+          <input id="reg-name" type="text" required placeholder="Enter your name" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
         </div>
         <div>
           <label for="reg-email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
-          <input id="reg-email" type="email" required placeholder="Enter your email" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+          <input id="reg-email" type="email" required placeholder="Enter your email" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
         </div>
         <div>
           <label for="reg-phone" class="block text-xs font-semibold text-slate-700 mb-1">Phone number</label>
-          <input id="reg-phone" type="tel" required placeholder="Enter your phone number" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+          <input id="reg-phone" type="tel" required placeholder="Enter your phone number" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
         </div>
         <div>
           <label for="reg-password" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-          <input id="reg-password" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+          <input id="reg-password" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
         </div>
         <div>
           <label for="reg-confirm" class="block text-xs font-semibold text-slate-700 mb-1">Confirm password</label>
-          <input id="reg-confirm" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+          <input id="reg-confirm" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
         </div>
         <div>
           <label for="reg-ref" class="block text-xs font-semibold text-slate-700 mb-1">Referral code (optional)</label>
-          <input id="reg-ref" type="text" placeholder="Optional referral code" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+          <input id="reg-ref" type="text" placeholder="Optional referral code" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
         </div>
         <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
           <input type="checkbox" checked required class="h-4 w-4 rounded border-slate-300 text-indigo-600" />
@@ -131,26 +140,37 @@
 
   <!-- DASHBOARD SCREEN -->
   <div id="dashboard-screen" class="hidden flex-1 flex flex-col">
-    <!-- Top Bar with Hamburger Menu (☰) -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
-      <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <button type="button" onclick="toggleSidebar()" aria-label="Open menu" class="h-10 w-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-lg font-bold text-slate-800 transition">
+    <!-- Compact Top Bar with Official FataPay SVG Logo -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 py-2.5">
+      <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="toggleSidebar()" aria-label="Open menu" class="h-9 w-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-base font-bold text-slate-800 transition">
             ☰
           </button>
           <button type="button" onclick="navigateTo('overview')" class="flex items-center gap-2">
-            <span class="fatapay-logo h-9 w-9 rounded-xl flex items-center justify-center text-white font-extrabold text-lg">F</span>
-            <span class="text-xl font-extrabold tracking-tight text-slate-900">Fata<span class="text-teal-600">Pay</span></span>
+            <svg class="h-8 w-8 shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="FataPay">
+              <defs>
+                <linearGradient id="fpGradNav" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#4F6EF7"/>
+                  <stop offset="55%" stop-color="#1EA896"/>
+                  <stop offset="100%" stop-color="#16A34A"/>
+                </linearGradient>
+              </defs>
+              <rect width="48" height="48" rx="13" fill="url(#fpGradNav)"/>
+              <path d="M15 14H34V19.5H21V22.5H31V28H21V35H15V14Z" fill="#FFFFFF"/>
+              <circle cx="34.5" cy="32.5" r="4.5" fill="#FACC15"/>
+            </svg>
+            <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Fata<span class="text-teal-600">Pay</span></span>
           </button>
         </div>
 
-        <div class="flex items-center gap-2.5">
-          <button type="button" onclick="loadDashboard()" title="Refresh" class="h-10 w-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-sm font-bold text-slate-700">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="loadDashboard()" title="Refresh" class="h-9 w-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-sm font-bold text-slate-700">
             🔔
           </button>
-          <button type="button" onclick="navigateTo('profile')" class="flex items-center gap-2 rounded-full bg-indigo-600 pl-3 pr-1 py-1 text-white text-xs font-extrabold shadow">
+          <button type="button" onclick="navigateTo('profile')" class="flex items-center gap-1.5 rounded-full bg-indigo-600 pl-2.5 pr-1 py-1 text-white text-xs font-extrabold shadow">
             <span id="nav-user-name" class="hidden sm:inline">User</span>
-            <span id="nav-user-badge" class="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center text-sm font-extrabold">U</span>
+            <span id="nav-user-badge" class="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center text-xs font-extrabold">U</span>
           </button>
         </div>
       </div>
@@ -162,199 +182,180 @@
       <div class="space-y-1">
         <div class="flex items-center justify-between pb-3 mb-2 border-b border-white/15">
           <div class="flex items-center gap-2">
-            <span class="fatapay-logo h-8 w-8 rounded-lg flex items-center justify-center font-extrabold text-sm">F</span>
+            <svg class="h-7 w-7" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="48" height="48" rx="13" fill="#24B47E"/>
+              <path d="M15 14H34V19.5H21V22.5H31V28H21V35H15V14Z" fill="#FFFFFF"/>
+              <circle cx="34.5" cy="32.5" r="4.5" fill="#FACC15"/>
+            </svg>
             <span class="font-extrabold text-base">FataPay Menu</span>
           </div>
           <button type="button" onclick="toggleSidebar(false)" class="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-bold">✕</button>
         </div>
 
-        <button type="button" onclick="navigateTo('overview')" class="w-full rounded-xl bg-white text-indigo-900 px-3.5 py-2.5 text-left text-sm font-extrabold flex items-center gap-2.5 shadow">
+        <button type="button" onclick="navigateTo('overview')" class="w-full rounded-xl bg-white text-indigo-900 px-3.5 py-2 text-left text-sm font-extrabold flex items-center gap-2.5 shadow">
           <span>⊞</span><span>Dashboard</span>
         </button>
-
-        <button type="button" onclick="navigateTo('profile')" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+        <button type="button" onclick="navigateTo('profile')" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2 text-left text-sm font-semibold flex items-center gap-2.5">
           <span>👤</span><span>Profile</span>
         </button>
-
-        <button type="button" onclick="openFundModal(); toggleSidebar(false);" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+        <button type="button" onclick="openFundModal(); toggleSidebar(false);" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2 text-left text-sm font-semibold flex items-center gap-2.5">
           <span>💳</span><span>Wallet</span>
         </button>
 
-        <!-- Expandable All Services Submenu -->
         <div>
-          <button type="button" onclick="toggleServicesSubmenu()" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center justify-between">
+          <button type="button" onclick="toggleServicesSubmenu()" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2 text-left text-sm font-semibold flex items-center justify-between">
             <span class="flex items-center gap-2.5"><span>❖</span><span>All Services</span></span>
             <span id="services-chevron">▾</span>
           </button>
           <div id="services-submenu" class="mt-1 ml-4 pl-3 border-l border-white/25 space-y-1 text-xs">
-            <button type="button" onclick="launchService('NIN_SLIP')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NIN Verification & Slips</button>
-            <button type="button" onclick="launchService('RETRIEVE_NIN')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Retrieve Lost NIN Number</button>
-            <button type="button" onclick="launchService('BVN_LOOKUP')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• BVN Verification & Details</button>
-            <button type="button" onclick="launchService('RETRIEVE_BVN')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Retrieve BVN Number</button>
-            <button type="button" onclick="launchService('DIRECT_DATA')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Direct Data</button>
-            <button type="button" onclick="launchService('AIRTIME_TOPUP')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Airtime</button>
-            <button type="button" onclick="launchService('ELECTRICITY_BILL')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Electricity Bill</button>
-            <button type="button" onclick="launchService('TV_SUB')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• TV Subscription</button>
-            <button type="button" onclick="launchService('WAEC_CHECKER')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• WAEC Result Checker</button>
-            <button type="button" onclick="launchService('WAEC_GCE')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• WAEC GCE</button>
-            <button type="button" onclick="launchService('WAEC_NYSC')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• WAEC Verification (NYSC)</button>
-            <button type="button" onclick="launchService('NECO_CHECKER')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NECO Result Checker</button>
-            <button type="button" onclick="launchService('NECO_TOKEN')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NECO e-Verification Token</button>
-            <button type="button" onclick="launchService('NECO_PDF')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NECO e-Verification + PDF</button>
-            <button type="button" onclick="launchService('NABTEB_CHECKER')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NABTEB Result Checker</button>
-            <button type="button" onclick="launchService('NABTEB_GCE')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NABTEB GCE</button>
-            <button type="button" onclick="launchService('NBAIS_CHECKER')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• NBAIS Result Checker</button>
-            <button type="button" onclick="launchService('JAMB_PIN')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB PIN Vending</button>
-            <button type="button" onclick="launchService('JAMB_COURSE')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Change Of Course</button>
-            <button type="button" onclick="launchService('JAMB_CAPS')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB CAPS</button>
-            <button type="button" onclick="launchService('JAMB_UPLOAD')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB Upload Only</button>
-            <button type="button" onclick="launchService('JAMB_UPLOAD_VC')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB Upload + Verification Code</button>
-            <button type="button" onclick="launchService('JAMB_ADMISSION')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB Admission Letter</button>
-            <button type="button" onclick="launchService('JAMB_RESULT')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• Original JAMB Result</button>
-            <button type="button" onclick="launchService('JAMB_REPRINT')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• JAMB Re-Printing Services</button>
-            <button type="button" onclick="launchService('CAC_REG')" class="block w-full text-left py-1.5 px-2 rounded hover:bg-white/10">• CAC Business Registration</button>
+            <button type="button" onclick="launchService('NIN_SLIP')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• NIN Verification & Slips</button>
+            <button type="button" onclick="launchService('RETRIEVE_NIN')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• Retrieve Lost NIN Number</button>
+            <button type="button" onclick="launchService('BVN_LOOKUP')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• BVN Verification & Details</button>
+            <button type="button" onclick="launchService('RETRIEVE_BVN')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• Retrieve BVN Number</button>
+            <button type="button" onclick="launchService('DIRECT_DATA')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• Direct Data</button>
+            <button type="button" onclick="launchService('AIRTIME_TOPUP')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• Airtime</button>
+            <button type="button" onclick="launchService('ELECTRICITY_BILL')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• Electricity Bill</button>
+            <button type="button" onclick="launchService('TV_SUB')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• TV Subscription</button>
+            <button type="button" onclick="launchService('WAEC_CHECKER')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• WAEC Result Checker</button>
+            <button type="button" onclick="launchService('WAEC_GCE')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• WAEC GCE</button>
+            <button type="button" onclick="launchService('WAEC_NYSC')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• WAEC Verification (NYSC)</button>
+            <button type="button" onclick="launchService('NECO_CHECKER')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• NECO Result Checker</button>
+            <button type="button" onclick="launchService('NECO_TOKEN')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• NECO e-Verification Token</button>
+            <button type="button" onclick="launchService('NECO_PDF')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• NECO e-Verification + PDF</button>
+            <button type="button" onclick="launchService('NABTEB_CHECKER')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• NABTEB Result Checker</button>
+            <button type="button" onclick="launchService('NABTEB_GCE')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• NABTEB GCE</button>
+            <button type="button" onclick="launchService('NBAIS_CHECKER')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• NBAIS Result Checker</button>
+            <button type="button" onclick="launchService('JAMB_PIN')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• JAMB PIN Vending</button>
+            <button type="button" onclick="launchService('JAMB_COURSE')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• Change Of Course</button>
+            <button type="button" onclick="launchService('JAMB_CAPS')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• JAMB CAPS</button>
+            <button type="button" onclick="launchService('JAMB_UPLOAD')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• JAMB Upload Only</button>
+            <button type="button" onclick="launchService('JAMB_UPLOAD_VC')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• JAMB Upload + Verification Code</button>
+            <button type="button" onclick="launchService('JAMB_ADMISSION')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• JAMB Admission Letter</button>
+            <button type="button" onclick="launchService('JAMB_RESULT')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• Original JAMB Result</button>
+            <button type="button" onclick="launchService('JAMB_REPRINT')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• JAMB Re-Printing Services</button>
+            <button type="button" onclick="launchService('CAC_REG')" class="block w-full text-left py-1 px-2 rounded hover:bg-white/10">• CAC Business Registration</button>
           </div>
         </div>
 
-        <button type="button" onclick="navigateTo('transactions')" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+        <button type="button" onclick="navigateTo('transactions')" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2 text-left text-sm font-semibold flex items-center gap-2.5">
           <span>☰</span><span>Transactions</span>
         </button>
-
-        <button type="button" onclick="navigateTo('transactions')" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+        <button type="button" onclick="navigateTo('transactions')" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2 text-left text-sm font-semibold flex items-center gap-2.5">
           <span>🛍</span><span>My Orders</span>
         </button>
-
-        <button type="button" onclick="showToast('FataPay Support Desk: Available 24/7 inside your portal.'); toggleSidebar(false);" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+        <button type="button" onclick="showToast('FataPay Support Desk: Available 24/7 inside your portal.'); toggleSidebar(false);" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2 text-left text-sm font-semibold flex items-center gap-2.5">
           <span>🎧</span><span>Support</span>
         </button>
-
-        <button type="button" onclick="showToast('Select a service card, choose your search method & plan, then enter details.'); toggleSidebar(false);" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2.5 text-left text-sm font-semibold flex items-center gap-2.5">
+        <button type="button" onclick="showToast('Pick a category or service card, select search method & plan, then proceed.'); toggleSidebar(false);" class="w-full rounded-xl hover:bg-white/10 px-3.5 py-2 text-left text-sm font-semibold flex items-center gap-2.5">
           <span>?</span><span>F.A.Q</span>
         </button>
       </div>
 
       <div class="pt-4 mt-4 border-t border-white/15">
-        <button type="button" onclick="logout()" class="w-full rounded-xl bg-white/10 hover:bg-rose-500/30 px-3.5 py-2.5 text-left text-sm font-bold flex items-center gap-2.5">
+        <button type="button" onclick="logout()" class="w-full rounded-xl bg-white/10 hover:bg-rose-500/30 px-3.5 py-2 text-left text-sm font-bold flex items-center gap-2.5">
           <span>↪</span><span>Logout</span>
         </button>
       </div>
     </aside>
 
-    <!-- MAIN CONTENT -->
-    <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+    <!-- MAIN CONTENT (Compact Spacing so Users See More at Once) -->
+    <main class="max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 space-y-4 flex-1">
       <!-- Admin Revenue Card -->
-      <div id="admin-card" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p class="text-xs font-bold uppercase text-amber-700">Admin Profit Summary</p>
-          <p class="text-lg font-extrabold text-amber-950">Total Net Profit: <span id="admin-profit">₦0.00</span></p>
-        </div>
-        <div class="text-sm font-semibold text-amber-800">Completed Orders: <span id="admin-tx-count">0</span></div>
+      <div id="admin-card" class="hidden rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-sm font-extrabold text-amber-950">Total Net Profit: <span id="admin-profit">₦0.00</span></div>
+        <div class="text-xs font-semibold text-amber-800">Completed Orders: <span id="admin-tx-count">0</span></div>
       </div>
 
-      <!-- TAB 1: OVERVIEW (WALLET + SERVICE USAGE + CATEGORIZED CARDS) -->
-      <div id="view-overview" class="space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <!-- Wallet Balance Card -->
-          <div class="lg:col-span-2 rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-teal-700 p-6 sm:p-7 text-white shadow-2xl flex flex-col justify-between">
-            <div class="flex items-start justify-between">
+      <!-- TAB 1: OVERVIEW -->
+      <div id="view-overview" class="space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Compact Wallet Card -->
+          <div class="lg:col-span-2 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-teal-700 p-4 sm:p-5 text-white shadow-xl flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/80">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/80">
                   <span>💳</span><span>Wallet Balance</span>
                 </div>
-                <h2 id="wallet-balance" class="text-3xl sm:text-4xl font-extrabold mt-2">₦0.00</h2>
-                <p class="text-xs text-white/80 mt-1">Available to spend on every service.</p>
+                <h2 id="wallet-balance" class="text-2xl sm:text-3xl font-extrabold mt-1">₦0.00</h2>
+                <p class="text-[11px] text-white/80 mt-0.5">Available to spend on every service.</p>
               </div>
-              <button type="button" onclick="copyReferral()" class="rounded-xl bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-bold">
+              <button type="button" onclick="copyReferral()" class="rounded-lg bg-white/15 hover:bg-white/25 px-2.5 py-1 text-[11px] font-bold">
                 Ref: <span id="ref-code">---</span>
               </button>
             </div>
 
-            <div class="mt-6 flex flex-wrap gap-3">
-              <button type="button" onclick="openFundModal()" class="rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 px-5 py-2.5 text-sm font-extrabold shadow transition flex items-center gap-1.5">
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button type="button" onclick="openFundModal()" class="rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 px-4 py-2 text-xs font-extrabold shadow transition flex items-center gap-1">
                 <span>+</span><span>Fund Wallet</span>
               </button>
-              <button type="button" onclick="navigateTo('transactions')" class="rounded-xl border border-white/35 bg-white/10 hover:bg-white/20 px-4 py-2.5 text-sm font-bold transition flex items-center gap-1.5">
+              <button type="button" onclick="navigateTo('transactions')" class="rounded-xl border border-white/35 bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-bold transition flex items-center gap-1">
                 <span>🕒</span><span>Transactions</span>
               </button>
             </div>
           </div>
 
-          <!-- Service Usage Breakdown Card -->
-          <div class="rounded-3xl bg-white p-6 shadow-xl">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-base font-extrabold text-slate-900">Service Usage</h3>
-              <span class="rounded-full bg-indigo-50 text-indigo-700 px-3 py-1 text-xs font-bold">All time</span>
+          <!-- Compact Service Usage Card -->
+          <div class="rounded-2xl bg-white p-4 shadow-xl">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-sm font-extrabold text-slate-900">Service Usage</h3>
+              <span class="rounded-full bg-indigo-50 text-indigo-700 px-2.5 py-0.5 text-[11px] font-bold">All time</span>
             </div>
-            <div class="space-y-3 text-sm">
-              <div class="flex items-center justify-between">
-                <span class="flex items-center gap-2.5 font-semibold text-slate-700">
-                  <span class="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">📱</span>
-                  <span>Airtime</span>
-                </span>
+            <div class="grid grid-cols-2 lg:grid-cols-1 gap-x-4 gap-y-1.5 text-xs">
+              <div class="flex items-center justify-between py-0.5">
+                <span class="font-semibold text-slate-700">📱 Airtime</span>
                 <span id="stat-airtime" class="font-extrabold text-slate-900">0</span>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="flex items-center gap-2.5 font-semibold text-slate-700">
-                  <span class="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">📶</span>
-                  <span>Data Subscriptions</span>
-                </span>
+              <div class="flex items-center justify-between py-0.5">
+                <span class="font-semibold text-slate-700">📶 Data</span>
                 <span id="stat-data" class="font-extrabold text-slate-900">0</span>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="flex items-center gap-2.5 font-semibold text-slate-700">
-                  <span class="h-8 w-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center font-bold">📺</span>
-                  <span>TV Subscription</span>
-                </span>
+              <div class="flex items-center justify-between py-0.5">
+                <span class="font-semibold text-slate-700">📺 TV Sub</span>
                 <span id="stat-tv" class="font-extrabold text-slate-900">0</span>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="flex items-center gap-2.5 font-semibold text-slate-700">
-                  <span class="h-8 w-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center font-bold">⚡</span>
-                  <span>Electricity & Bills</span>
-                </span>
+              <div class="flex items-center justify-between py-0.5">
+                <span class="font-semibold text-slate-700">⚡ Power & Bills</span>
                 <span id="stat-bills" class="font-extrabold text-slate-900">0</span>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="flex items-center gap-2.5 font-semibold text-slate-700">
-                  <span class="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">🪪</span>
-                  <span>NIN / BVN / CAC</span>
-                </span>
+              <div class="flex items-center justify-between py-0.5 col-span-2 lg:col-span-1">
+                <span class="font-semibold text-slate-700">🪪 NIN / BVN / CAC</span>
                 <span id="stat-id" class="font-extrabold text-slate-900">0</span>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Category Tabs + Search -->
-        <section class="rounded-3xl bg-white p-6 shadow-xl">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+        <!-- Compact 2-Column Mobile / 4-Column Desktop Service Grid -->
+        <section class="rounded-2xl bg-white p-3.5 sm:p-5 shadow-xl">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 mb-3.5">
             <div>
-              <h3 class="text-xl font-extrabold text-slate-900">Available Services</h3>
-              <p class="text-xs text-slate-500">Pick a category or search, see exact prices, and tap Proceed →</p>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Available Services</h3>
+              <p class="text-[11px] text-slate-500">Fast, structured & easy to browse — tap Proceed → to start</p>
             </div>
-            <div class="flex flex-col sm:flex-row gap-2.5">
-              <input id="service-search" type="text" oninput="renderServiceCards()" placeholder="Search NIN, BVN, JAMB, WAEC, Data..." class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs focus:border-indigo-500 focus:outline-none" />
-              <div class="flex gap-1.5 flex-wrap">
-                <button type="button" onclick="selectGroup('all')" data-grp="all" class="grp-btn rounded-xl bg-indigo-600 text-white px-3 py-2 text-xs font-bold">All</button>
-                <button type="button" onclick="selectGroup('identity')" data-grp="identity" class="grp-btn rounded-xl bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">NIN & BVN</button>
-                <button type="button" onclick="selectGroup('vtu')" data-grp="vtu" class="grp-btn rounded-xl bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">Data & Airtime</button>
-                <button type="button" onclick="selectGroup('bills')" data-grp="bills" class="grp-btn rounded-xl bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">TV & Power</button>
-                <button type="button" onclick="selectGroup('exams')" data-grp="exams" class="grp-btn rounded-xl bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">JAMB & Exams</button>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="service-search" type="text" oninput="renderServiceCards()" placeholder="Search NIN, BVN, JAMB, WAEC, Data..." class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none" />
+              <div class="flex gap-1 flex-wrap">
+                <button type="button" onclick="selectGroup('all')" data-grp="all" class="grp-btn rounded-lg bg-indigo-600 text-white px-2.5 py-1.5 text-[11px] font-bold">All</button>
+                <button type="button" onclick="selectGroup('identity')" data-grp="identity" class="grp-btn rounded-lg bg-slate-100 text-slate-700 px-2.5 py-1.5 text-[11px] font-bold">NIN & BVN</button>
+                <button type="button" onclick="selectGroup('vtu')" data-grp="vtu" class="grp-btn rounded-lg bg-slate-100 text-slate-700 px-2.5 py-1.5 text-[11px] font-bold">Data & Airtime</button>
+                <button type="button" onclick="selectGroup('bills')" data-grp="bills" class="grp-btn rounded-lg bg-slate-100 text-slate-700 px-2.5 py-1.5 text-[11px] font-bold">TV & Power</button>
+                <button type="button" onclick="selectGroup('exams')" data-grp="exams" class="grp-btn rounded-lg bg-slate-100 text-slate-700 px-2.5 py-1.5 text-[11px] font-bold">JAMB & Exams</button>
               </div>
             </div>
           </div>
 
-          <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+          <!-- 2 columns on mobile (like ArewaGate) for minimal scrolling -->
+          <div id="services-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5"></div>
         </section>
       </div>
 
       <!-- TAB 2: PROFILE VIEW -->
-      <div id="view-profile" class="hidden rounded-3xl bg-white p-6 shadow-xl max-w-2xl">
+      <div id="view-profile" class="hidden rounded-2xl bg-white p-5 shadow-xl max-w-2xl">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xl font-extrabold text-slate-900">Account Profile</h3>
-          <button type="button" onclick="navigateTo('overview')" class="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">← Back to Services</button>
+          <h3 class="text-lg font-extrabold text-slate-900">Account Profile</h3>
+          <button type="button" onclick="navigateTo('overview')" class="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">← Back</button>
         </div>
-        <div class="space-y-3 text-sm">
+        <div class="space-y-2.5 text-sm">
           <div class="flex justify-between py-2 border-b border-slate-100"><span class="text-slate-500">Full Name</span><span id="prof-name" class="font-bold text-slate-900"></span></div>
           <div class="flex justify-between py-2 border-b border-slate-100"><span class="text-slate-500">Email Address</span><span id="prof-email" class="font-bold text-slate-900"></span></div>
           <div class="flex justify-between py-2 border-b border-slate-100"><span class="text-slate-500">Phone Number</span><span id="prof-phone" class="font-bold text-slate-900"></span></div>
@@ -363,21 +364,21 @@
       </div>
 
       <!-- TAB 3: TRANSACTIONS VIEW -->
-      <div id="view-transactions" class="hidden rounded-3xl bg-white p-6 shadow-xl">
+      <div id="view-transactions" class="hidden rounded-2xl bg-white p-5 shadow-xl">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xl font-extrabold text-slate-900">Transactions & Order History</h3>
-          <button type="button" onclick="navigateTo('overview')" class="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">← Back to Services</button>
+          <h3 class="text-lg font-extrabold text-slate-900">Transactions & Order History</h3>
+          <button type="button" onclick="navigateTo('overview')" class="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">← Back</button>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-left text-xs sm:text-sm">
             <thead>
-              <tr class="border-b border-slate-200 text-xs uppercase text-slate-400">
-                <th class="py-3 px-2">Service</th>
-                <th class="py-3 px-2">Method</th>
-                <th class="py-3 px-2">Recipient / Bio-Data</th>
-                <th class="py-3 px-2">Amount</th>
-                <th class="py-3 px-2">Status</th>
-                <th class="py-3 px-2">Reference</th>
+              <tr class="border-b border-slate-200 text-[11px] uppercase text-slate-400">
+                <th class="py-2.5 px-2">Service</th>
+                <th class="py-2.5 px-2">Method</th>
+                <th class="py-2.5 px-2">Recipient / Bio-Data</th>
+                <th class="py-2.5 px-2">Amount</th>
+                <th class="py-2.5 px-2">Status</th>
+                <th class="py-2.5 px-2">Reference</th>
               </tr>
             </thead>
             <tbody id="tx-table-body" class="divide-y divide-slate-100"></tbody>
@@ -386,75 +387,72 @@
       </div>
     </main>
 
-    <footer class="py-5 text-center text-xs text-white/75">© 2026 Fata. All rights reserved.</footer>
+    <footer class="py-4 text-center text-xs text-white/75">© 2026 Fata. All rights reserved.</footer>
   </div>
 
   <!-- STEP-BY-STEP GUIDED SERVICE WORKSPACE MODAL -->
-  <div id="service-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto">
-      <div class="flex items-start justify-between border-b border-slate-100 pb-4">
+  <div id="service-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between border-b border-slate-100 pb-3">
         <div>
-          <h3 id="ws-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">Service</h3>
-          <p id="ws-desc" class="text-xs sm:text-sm text-slate-500 mt-0.5"></p>
+          <h3 id="ws-title" class="text-lg sm:text-xl font-extrabold text-slate-900">Service</h3>
+          <p id="ws-desc" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
         <button type="button" onclick="closeServiceModal()" class="rounded-xl bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700">✕</button>
       </div>
 
-      <form onsubmit="submitGuidedService(event)" class="mt-5 space-y-5">
-        <!-- STEP 1: SEARCH / DELIVERY METHOD -->
+      <form onsubmit="submitGuidedService(event)" class="mt-4 space-y-4">
         <div>
-          <div class="flex items-center gap-2 mb-2.5">
-            <span class="h-6 w-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center">1</span>
-            <h4 class="text-sm font-extrabold text-slate-900">Select Search / Provider Method</h4>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="h-5 w-5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold flex items-center justify-center">1</span>
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">Select Search / Provider Method</h4>
           </div>
-          <div id="ws-methods-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+          <div id="ws-methods-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
         </div>
 
-        <!-- STEP 2: VARIANT / LAYOUT / PLAN SELECTOR WITH PRICES -->
         <div id="ws-variants-section">
-          <div class="flex items-center gap-2 mb-2.5">
-            <span class="h-6 w-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center">2</span>
-            <h4 class="text-sm font-extrabold text-slate-900">Select Slip / Plan Option</h4>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="h-5 w-5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold flex items-center justify-center">2</span>
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">Select Slip / Plan Option</h4>
           </div>
-          <div id="ws-variants-grid" class="grid grid-cols-2 gap-2.5"></div>
+          <div id="ws-variants-grid" class="grid grid-cols-2 gap-2"></div>
         </div>
 
-        <!-- STEP 3: SUPPLY BIO-DATA / RECIPIENT / AMOUNT -->
         <div>
-          <div class="flex items-center gap-2 mb-2.5">
-            <span class="h-6 w-6 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center">3</span>
-            <h4 class="text-sm font-extrabold text-slate-900">Supply Bio-Data & Details</h4>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="h-5 w-5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold flex items-center justify-center">3</span>
+            <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">Supply Bio-Data & Details</h4>
           </div>
 
-          <div class="space-y-3">
+          <div class="space-y-2.5">
             <div>
               <label id="ws-primary-label" class="block text-xs font-bold text-slate-700 mb-1">Primary Value</label>
-              <input id="ws-primary-input" type="text" required placeholder="Enter value..." class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+              <input id="ws-primary-input" type="text" required placeholder="Enter value..." class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
             </div>
 
-            <div id="ws-bio-grid" class="hidden grid-cols-1 sm:grid-cols-2 gap-3">
+            <div id="ws-bio-grid" class="hidden grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label id="ws-bio1-label" class="block text-xs font-bold text-slate-700 mb-1">First Name</label>
-                <input id="ws-bio1-input" type="text" placeholder="Your Firstname" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+                <label id="ws-bio1-label" class="block text-xs font-bold text-slate-700 mb-1">Last Name / Bank</label>
+                <input id="ws-bio1-input" type="text" placeholder="Enter details" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
               </div>
               <div>
-                <label id="ws-bio2-label" class="block text-xs font-bold text-slate-700 mb-1">Last Name / Bank / DOB</label>
-                <input id="ws-bio2-input" type="text" placeholder="Your Lastname" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+                <label id="ws-bio2-label" class="block text-xs font-bold text-slate-700 mb-1">Date of Birth / Extra</label>
+                <input id="ws-bio2-input" type="text" placeholder="e.g. 12-04-1996" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
               </div>
             </div>
 
             <div id="ws-amount-box" class="hidden">
               <label class="block text-xs font-bold text-slate-700 mb-1">Amount (₦)</label>
-              <div class="grid grid-cols-4 gap-1.5 mb-2">
-                <button type="button" onclick="document.getElementById('ws-amount-input').value=200" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦200</button>
-                <button type="button" onclick="document.getElementById('ws-amount-input').value=500" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦500</button>
-                <button type="button" onclick="document.getElementById('ws-amount-input').value=1000" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦1,000</button>
-                <button type="button" onclick="document.getElementById('ws-amount-input').value=2000" class="rounded-lg bg-slate-100 py-1.5 text-xs font-bold">₦2,000</button>
+              <div class="grid grid-cols-4 gap-1.5 mb-1.5">
+                <button type="button" onclick="document.getElementById('ws-amount-input').value=200" class="rounded-lg bg-slate-100 py-1 text-xs font-bold">₦200</button>
+                <button type="button" onclick="document.getElementById('ws-amount-input').value=500" class="rounded-lg bg-slate-100 py-1 text-xs font-bold">₦500</button>
+                <button type="button" onclick="document.getElementById('ws-amount-input').value=1000" class="rounded-lg bg-slate-100 py-1 text-xs font-bold">₦1,000</button>
+                <button type="button" onclick="document.getElementById('ws-amount-input').value=2000" class="rounded-lg bg-slate-100 py-1 text-xs font-bold">₦2,000</button>
               </div>
-              <input id="ws-amount-input" type="number" min="50" placeholder="Enter amount e.g. 1000" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none" />
+              <input id="ws-amount-input" type="number" min="50" placeholder="Enter amount e.g. 1000" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
             </div>
 
-            <div id="ws-consent-box" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3">
+            <div id="ws-consent-box" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-2.5">
               <label class="flex items-start gap-2 text-xs text-amber-900 cursor-pointer">
                 <input id="ws-consent-check" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-amber-400 text-indigo-600" />
                 <span>I confirm I have authorization to verify or retrieve this identity record.</span>
@@ -465,12 +463,12 @@
 
         <div class="flex items-center justify-between pt-2 border-t border-slate-100">
           <div>
-            <p class="text-[11px] uppercase font-bold text-slate-400">Total Payable</p>
-            <p id="ws-total-price" class="text-xl font-extrabold text-indigo-700">₦0.00</p>
+            <p class="text-[10px] uppercase font-bold text-slate-400">Total Payable</p>
+            <p id="ws-total-price" class="text-lg sm:text-xl font-extrabold text-indigo-700">₦0.00</p>
           </div>
-          <div class="flex gap-2.5">
-            <button type="button" onclick="closeServiceModal()" class="rounded-xl bg-slate-100 px-4 py-3 text-xs font-bold text-slate-700">Cancel</button>
-            <button type="submit" class="fatapay-btn rounded-xl px-6 py-3 text-xs font-extrabold text-white shadow-lg">
+          <div class="flex gap-2">
+            <button type="button" onclick="closeServiceModal()" class="rounded-xl bg-slate-100 px-3.5 py-2.5 text-xs font-bold text-slate-700">Cancel</button>
+            <button type="submit" class="fatapay-btn rounded-xl px-5 py-2.5 text-xs font-extrabold text-white shadow-lg">
               Proceed →
             </button>
           </div>
@@ -523,17 +521,36 @@
   </div>
 
   <script>
+    // SVG Artwork Badges for Real Service Branding (JAMB, WAEC, NECO, NABTEB, NIMC/NIN, BVN, CAC, Data, Airtime, TV, Power)
+    function makeBadgeSvg(sealText, subText, c1, c2, accent) {
+      const encoded = encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="120" rx="12" fill="url(#g)"/>
+          <circle cx="268" cy="24" r="42" fill="rgba(255,255,255,0.10)"/>
+          <circle cx="56" cy="60" r="34" fill="rgba(255,255,255,0.14)" stroke="${accent}" stroke-width="2.5"/>
+          <text x="56" y="65" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="900" font-size="13">${sealText}</text>
+          <rect x="104" y="34" width="192" height="52" rx="8" fill="rgba(0,0,0,0.22)"/>
+          <text x="200" y="57" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="800" font-size="15">${sealText}</text>
+          <text x="200" y="76" text-anchor="middle" fill="${accent}" font-family="Arial, sans-serif" font-weight="700" font-size="11">${subText}</text>
+        </svg>
+      `);
+      return `data:image/svg+xml,${encoded}`;
+    }
+
     const HUB_SERVICES = [
       {
         key: 'NIN_SLIP',
         group: 'identity',
         title: 'NIN Verification & Slips',
-        subtitle: 'Verify NIN by NIN, Phone, or Demographic search & pick slip layout',
         priceText: 'From ₦160.00',
         basePrice: 200,
-        artBg: 'from-emerald-600 to-teal-700',
-        artCode: 'NIMC',
-        artTag: 'SLIP LAYOUTS',
+        artSrc: makeBadgeSvg('NIMC', 'NIN SLIP & VERIFY', '#059669', '#065F46', '#FDE047'),
         isIdentity: true,
         methods: [
           { id: 'NIN Number', label: 'NIN Number', icon: '🪪' },
@@ -551,12 +568,9 @@
         key: 'RETRIEVE_NIN',
         group: 'identity',
         title: 'Retrieve Lost NIN Number',
-        subtitle: 'Recover lost 11-digit NIN using phone number or full bio-data',
         priceText: '₦500.00',
         basePrice: 500,
-        artBg: 'from-teal-700 to-cyan-800',
-        artCode: 'NIN+',
-        artTag: 'LOST NIN RECOVERY',
+        artSrc: makeBadgeSvg('NIN+', 'LOST NIN RECOVERY', '#0F766E', '#115E59', '#67E8F9'),
         isIdentity: true,
         methods: [
           { id: 'Phone Number', label: 'Phone Number', icon: '📱' },
@@ -568,12 +582,9 @@
         key: 'BVN_LOOKUP',
         group: 'identity',
         title: 'BVN Verification & Details',
-        subtitle: 'Lookup BVN via BVN Number, Phone Number, or Bank Account Number',
         priceText: '₦220.00',
         basePrice: 220,
-        artBg: 'from-indigo-700 to-blue-800',
-        artCode: 'BVN',
-        artTag: 'MULTI-SEARCH',
+        artSrc: makeBadgeSvg('BVN', 'BVN / PHONE / ACCT', '#1D4ED8', '#1E3A8A', '#93C5FD'),
         isIdentity: true,
         methods: [
           { id: 'BVN Number', label: 'BVN Number', icon: '🏦' },
@@ -586,12 +597,9 @@
         key: 'RETRIEVE_BVN',
         group: 'identity',
         title: 'Retrieve BVN Number',
-        subtitle: 'Find BVN using linked phone number or bank account details',
         priceText: '₦500.00',
         basePrice: 500,
-        artBg: 'from-blue-700 to-indigo-900',
-        artCode: 'BVN?',
-        artTag: 'BVN RETRIEVAL',
+        artSrc: makeBadgeSvg('BVN?', 'BVN RETRIEVAL', '#2563EB', '#1E1B4B', '#FDE047'),
         isIdentity: true,
         methods: [
           { id: 'Phone Number', label: 'Phone Number', icon: '📱' },
@@ -603,12 +611,9 @@
         key: 'DIRECT_DATA',
         group: 'vtu',
         title: 'Direct Data',
-        subtitle: 'MTN, Airtel, Glo & 9mobile instant data bundles',
         priceText: 'From ₦270.00',
         basePrice: 275,
-        artBg: 'from-slate-900 via-indigo-950 to-teal-900',
-        artCode: 'DATA',
-        artTag: 'MTN • AIRTEL • GLO • 9MOB',
+        artSrc: makeBadgeSvg('DATA', 'MTN • AIRTEL • GLO', '#0F172A', '#312E81', '#34D399'),
         methods: [
           { id: 'MTN SME', label: 'MTN Data', icon: '🟡' },
           { id: 'Airtel CG', label: 'Airtel Data', icon: '🔴' },
@@ -626,12 +631,9 @@
         key: 'AIRTIME_TOPUP',
         group: 'vtu',
         title: 'Airtime',
-        subtitle: 'Instant airtime top-up across all networks with 2% discount',
         priceText: '2% Discount',
         basePrice: 500,
-        artBg: 'from-orange-500 to-amber-600',
-        artCode: 'AIRTIME',
-        artTag: 'ALL NETWORKS',
+        artSrc: makeBadgeSvg('AIRTIME', 'INSTANT TOP-UP', '#EA580C', '#9A3412', '#FDE047'),
         customAmount: true,
         methods: [
           { id: 'MTN', label: 'MTN', icon: '🟡' },
@@ -645,12 +647,9 @@
         key: 'ELECTRICITY_BILL',
         group: 'bills',
         title: 'Electricity Bill',
-        subtitle: 'Prepaid & Postpaid meter payment across Nigerian DisCos',
         priceText: '+₦25 Fee',
         basePrice: 1025,
-        artBg: 'from-amber-500 to-orange-600',
-        artCode: '⚡ POWER',
-        artTag: 'PREPAID & POSTPAID',
+        artSrc: makeBadgeSvg('POWER', 'PREPAID & POSTPAID', '#D97706', '#78350F', '#FEF08A'),
         customAmount: true,
         methods: [
           { id: 'AEDC Prepaid', label: 'AEDC', icon: '💡' },
@@ -666,12 +665,9 @@
         key: 'TV_SUB',
         group: 'bills',
         title: 'TV Subscription',
-        subtitle: 'DStv, GOtv & StarTimes instant bouquet activation',
         priceText: 'From ₦2,700.00',
         basePrice: 4950,
-        artBg: 'from-sky-600 to-indigo-700',
-        artCode: 'TV / IUC',
-        artTag: 'DStv • GOtv • StarTimes',
+        artSrc: makeBadgeSvg('TV / IUC', 'DStv • GOtv • StarTV', '#0284C7', '#1E3A8A', '#7DD3FC'),
         methods: [{ id: 'Smartcard / IUC', label: 'Smartcard / IUC', icon: '📺' }],
         variants: [
           { code: 'GOTV_JOLLI', label: 'GOtv Jolli', price: 4950, tag: 'Monthly' },
@@ -683,12 +679,9 @@
         key: 'WAEC_CHECKER',
         group: 'exams',
         title: 'WAEC Result Checker',
-        subtitle: 'Instant WAEC result checker PIN & serial number',
         priceText: '₦3,500.00',
         basePrice: 3500,
-        artBg: 'from-blue-700 to-indigo-800',
-        artCode: 'WAEC',
-        artTag: 'RESULT CHECKER',
+        artSrc: makeBadgeSvg('WAEC', 'RESULT CHECKER PIN', '#1E40AF', '#172554', '#FACC15'),
         methods: [{ id: 'Instant PIN', label: 'Phone / Email', icon: '🎓' }],
         variants: [{ code: 'WAEC_PIN', label: 'WAEC Checker PIN', price: 3500, tag: 'PIN + Serial' }]
       },
@@ -696,12 +689,9 @@
         key: 'WAEC_GCE',
         group: 'exams',
         title: 'WAEC GCE',
-        subtitle: 'WAEC GCE registration & examination service',
         priceText: '₦38,500.00',
         basePrice: 38500,
-        artBg: 'from-blue-800 to-slate-900',
-        artCode: 'WAEC GCE',
-        artTag: 'REGISTRATION',
+        artSrc: makeBadgeSvg('WAEC GCE', 'REGISTRATION PIN', '#1E3A8A', '#0F172A', '#F87171'),
         outOfStock: true,
         methods: [{ id: 'Candidate Portal', label: 'Candidate Details', icon: '📝' }],
         variants: [{ code: 'WAEC_PIN', label: 'WAEC GCE Series', price: 38500, tag: 'Closed' }]
@@ -710,12 +700,9 @@
         key: 'WAEC_NYSC',
         group: 'exams',
         title: 'WAEC Verification (NYSC)',
-        subtitle: 'Official WAEC verification for NYSC & institutional use',
         priceText: '₦5,800.00',
         basePrice: 5800,
-        artBg: 'from-emerald-700 to-teal-900',
-        artCode: 'NYSC / WAEC',
-        artTag: 'VERIFICATION',
+        artSrc: makeBadgeSvg('NYSC', 'WAEC VERIFICATION', '#047857', '#064E3B', '#6EE7B7'),
         methods: [{ id: 'NYSC Verification', label: 'Exam & Candidate No.', icon: '🛡' }],
         variants: [{ code: 'WAEC_PIN', label: 'NYSC Verification', price: 5800, tag: 'Verified' }]
       },
@@ -723,51 +710,39 @@
         key: 'NECO_CHECKER',
         group: 'exams',
         title: 'NECO Result Checker',
-        subtitle: 'Instant NECO result token for checking candidate results',
         priceText: '₦1,250.00',
         basePrice: 1250,
-        artBg: 'from-emerald-600 to-green-800',
-        artCode: 'NECO',
-        artTag: 'RESULT TOKEN',
+        artSrc: makeBadgeSvg('NECO', 'RESULT TOKEN', '#16A34A', '#14532D', '#FDE047'),
         methods: [{ id: 'Instant Token', label: 'Phone / Email', icon: '🎫' }],
         variants: [{ code: 'NECO_TOKEN', label: 'NECO Result Token', price: 1250, tag: 'Instant' }]
       },
       {
         key: 'NECO_TOKEN',
         group: 'exams',
-        title: 'NECO e-Verification Token',
-        subtitle: 'School & institutional e-verification token for NECO',
+        title: 'NECO e-Verify Token',
         priceText: '₦6,000.00',
         basePrice: 6000,
-        artBg: 'from-green-700 to-emerald-900',
-        artCode: 'NECO e-V',
-        artTag: 'SCHOOL TOKEN',
+        artSrc: makeBadgeSvg('NECO e-V', 'SCHOOL TOKEN', '#15803D', '#052E16', '#86EFAC'),
         methods: [{ id: 'School Verification', label: 'Candidate Reg No.', icon: '🏫' }],
         variants: [{ code: 'NECO_TOKEN', label: 'e-Verification Token', price: 6000, tag: 'Official' }]
       },
       {
         key: 'NECO_PDF',
         group: 'exams',
-        title: 'NECO e-Verification + PDF',
-        subtitle: 'NECO e-Verification with official PDF result printout',
+        title: 'NECO e-Verify + PDF',
         priceText: '₦6,000.00',
         basePrice: 6000,
-        artBg: 'from-teal-700 to-emerald-800',
-        artCode: 'PDF RESULT',
-        artTag: 'VERIFIED PDF',
+        artSrc: makeBadgeSvg('NECO PDF', 'VERIFIED RESULT PDF', '#0D9488', '#134E4A', '#99F6E4'),
         methods: [{ id: 'PDF Printout', label: 'Candidate Reg No.', icon: '📄' }],
         variants: [{ code: 'NECO_TOKEN', label: 'e-Verify + PDF Copy', price: 6000, tag: 'PDF + Token' }]
       },
       {
         key: 'NABTEB_CHECKER',
         group: 'exams',
-        title: 'NABTEB Result Checker',
-        subtitle: 'Instant NABTEB result checking PIN & serial',
+        title: 'NABTEB Checker',
         priceText: '₦1,000.00',
         basePrice: 1000,
-        artBg: 'from-indigo-700 to-purple-900',
-        artCode: 'NABTEB',
-        artTag: 'RESULT PIN',
+        artSrc: makeBadgeSvg('NABTEB', 'RESULT CHECKER', '#4338CA', '#312E81', '#C7D2FE'),
         methods: [{ id: 'Instant PIN', label: 'Phone / Email', icon: '📘' }],
         variants: [{ code: 'NABTEB_PIN', label: 'NABTEB Checker PIN', price: 1000, tag: 'Instant' }]
       },
@@ -775,12 +750,9 @@
         key: 'NABTEB_GCE',
         group: 'exams',
         title: 'NABTEB GCE',
-        subtitle: 'NABTEB Nov/Dec GCE registration card',
         priceText: '₦25,000.00',
         basePrice: 25000,
-        artBg: 'from-slate-800 to-indigo-950',
-        artCode: 'NABTEB GCE',
-        artTag: 'NOV / DEC',
+        artSrc: makeBadgeSvg('NABTEB', 'NOV / DEC GCE', '#1E293B', '#0F172A', '#FCA5A5'),
         outOfStock: true,
         methods: [{ id: 'Candidate Reg', label: 'Candidate Details', icon: '📋' }],
         variants: [{ code: 'NABTEB_PIN', label: 'NABTEB GCE Card', price: 25000, tag: 'Out of Stock' }]
@@ -788,13 +760,10 @@
       {
         key: 'NBAIS_CHECKER',
         group: 'exams',
-        title: 'NBAIS Result Checker',
-        subtitle: 'NBAIS result checking PIN service',
+        title: 'NBAIS Checker',
         priceText: '₦1,900.00',
         basePrice: 1900,
-        artBg: 'from-green-800 to-teal-950',
-        artCode: 'NBAIS',
-        artTag: 'RESULT CHECKER',
+        artSrc: makeBadgeSvg('NBAIS', 'RESULT CHECKER', '#166534', '#052E16', '#FCA5A5'),
         outOfStock: true,
         methods: [{ id: 'Result PIN', label: 'Candidate Details', icon: '📗' }],
         variants: [{ code: 'NECO_TOKEN', label: 'NBAIS Checker', price: 1900, tag: 'Out of Stock' }]
@@ -803,25 +772,19 @@
         key: 'JAMB_PIN',
         group: 'exams',
         title: 'JAMB PIN Vending',
-        subtitle: 'UTME / Direct Entry e-PIN vending via profile code',
         priceText: '₦6,450.00',
         basePrice: 6450,
-        artBg: 'from-emerald-700 to-green-900',
-        artCode: 'JAMB PIN',
-        artTag: 'UTME & DE',
+        artSrc: makeBadgeSvg('JAMB', 'UTME / DE e-PIN', '#15803D', '#064E3B', '#FDE047'),
         methods: [{ id: 'Profile Code', label: '11-Char Profile Code', icon: '🎯' }],
         variants: [{ code: 'JAMB_PIN', label: 'JAMB e-PIN', price: 6450, tag: 'Instant' }]
       },
       {
         key: 'JAMB_COURSE',
         group: 'exams',
-        title: 'Change Of Course / Institution',
-        subtitle: 'JAMB change of course or institution processing',
+        title: 'Change Of Course',
         priceText: '₦3,500.00',
         basePrice: 3500,
-        artBg: 'from-teal-800 to-cyan-950',
-        artCode: 'JAMB',
-        artTag: 'CHANGE OF COURSE',
+        artSrc: makeBadgeSvg('JAMB', 'CHANGE OF COURSE', '#0E7490', '#164E63', '#67E8F9'),
         methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '🔄' }],
         variants: [{ code: 'JAMB_ADMISSION', label: 'Course Change Request', price: 3500, tag: 'Processed' }]
       },
@@ -829,12 +792,9 @@
         key: 'JAMB_CAPS',
         group: 'exams',
         title: 'JAMB CAPS',
-        subtitle: 'Admission status check & CAPS accept/reject support',
         priceText: '₦1,500.00',
         basePrice: 1500,
-        artBg: 'from-green-700 to-emerald-950',
-        artCode: 'CAPS',
-        artTag: 'ADMISSION CAPS',
+        artSrc: makeBadgeSvg('JAMB', 'ADMISSION CAPS', '#16A34A', '#14532D', '#BBF7D0'),
         methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '✅' }],
         variants: [{ code: 'JAMB_ADMISSION', label: 'CAPS Check & Action', price: 1500, tag: 'Instant' }]
       },
@@ -842,25 +802,19 @@
         key: 'JAMB_UPLOAD',
         group: 'exams',
         title: 'JAMB Upload Only',
-        subtitle: 'Upload O-Level results to JAMB portal',
         priceText: '₦2,500.00',
         basePrice: 2500,
-        artBg: 'from-sky-700 to-blue-950',
-        artCode: 'O-LEVEL',
-        artTag: 'JAMB UPLOAD',
+        artSrc: makeBadgeSvg('JAMB', 'O-LEVEL UPLOAD', '#0369A1', '#0C4A6E', '#BAE6FD'),
         methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '⬆' }],
         variants: [{ code: 'JAMB_ADMISSION', label: 'O-Level Upload Only', price: 2500, tag: 'Upload' }]
       },
       {
         key: 'JAMB_UPLOAD_VC',
         group: 'exams',
-        title: 'JAMB Upload + Verification Code',
-        subtitle: 'O-Level upload with verification code service',
+        title: 'JAMB Upload + Code',
         priceText: '₦4,500.00',
         basePrice: 4500,
-        artBg: 'from-indigo-800 to-slate-950',
-        artCode: 'JAMB VC',
-        artTag: 'UPLOAD + CODE',
+        artSrc: makeBadgeSvg('JAMB VC', 'UPLOAD + VERIFY', '#3730A3', '#1E1B4B', '#FCA5A5'),
         outOfStock: true,
         methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '🔐' }],
         variants: [{ code: 'JAMB_ADMISSION', label: 'Upload + Code', price: 4500, tag: 'Unavailable' }]
@@ -868,13 +822,10 @@
       {
         key: 'JAMB_ADMISSION',
         group: 'exams',
-        title: 'JAMB Admission Letter',
-        subtitle: 'Official JAMB admission letter printing service',
+        title: 'Admission Letter',
         priceText: '₦1,500.00',
         basePrice: 1500,
-        artBg: 'from-emerald-800 to-green-950',
-        artCode: 'ADMISSION',
-        artTag: 'OFFICIAL LETTER',
+        artSrc: makeBadgeSvg('JAMB', 'ADMISSION LETTER', '#166534', '#14532D', '#FDE047'),
         methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '📜' }],
         variants: [{ code: 'JAMB_ADMISSION', label: 'Admission Letter PDF', price: 1500, tag: 'Printable' }]
       },
@@ -882,38 +833,29 @@
         key: 'JAMB_RESULT',
         group: 'exams',
         title: 'Original JAMB Result',
-        subtitle: 'Original UTME result slip with photo printout',
         priceText: '₦1,500.00',
         basePrice: 1500,
-        artBg: 'from-green-600 to-teal-900',
-        artCode: 'UTME SLIP',
-        artTag: 'ORIGINAL RESULT',
+        artSrc: makeBadgeSvg('JAMB', 'ORIGINAL RESULT', '#059669', '#064E3B', '#A7F3D0'),
         methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '🧾' }],
         variants: [{ code: 'JAMB_ADMISSION', label: 'Original Result Slip', price: 1500, tag: 'With Photo' }]
       },
       {
         key: 'JAMB_REPRINT',
         group: 'exams',
-        title: 'JAMB Re-Printing Services',
-        subtitle: 'Re-print JAMB slip, exam slip, or registration details',
+        title: 'JAMB Re-Printing',
         priceText: '₦1,500.00',
         basePrice: 1500,
-        artBg: 'from-red-700 to-rose-900',
-        artCode: 'REPRINT',
-        artTag: 'JAMB SLIP',
+        artSrc: makeBadgeSvg('JAMB', 'SLIP RE-PRINTING', '#B91C1C', '#7F1D1D', '#FECACA'),
         methods: [{ id: 'JAMB Reg No.', label: 'JAMB Registration No.', icon: '🖨' }],
         variants: [{ code: 'JAMB_ADMISSION', label: 'JAMB Slip Re-Print', price: 1500, tag: 'Fast' }]
       },
       {
         key: 'CAC_REG',
         group: 'identity',
-        title: 'CAC Business Registration',
-        subtitle: 'Corporate Affairs Commission business name registration',
+        title: 'CAC Registration',
         priceText: '₦22,500.00',
         basePrice: 22500,
-        artBg: 'from-green-700 to-emerald-950',
-        artCode: 'CAC',
-        artTag: 'BUSINESS NAME',
+        artSrc: makeBadgeSvg('CAC', 'BUSINESS NAME', '#15803D', '#052E16', '#FDE047'),
         methods: [{ id: 'Business Name', label: 'Proposed Name', icon: '🏢' }],
         variants: [{ code: 'CAC_BN', label: 'Business Name Reg.', price: 22500, tag: 'Certificate' }]
       }
@@ -1106,8 +1048,8 @@
       document.querySelectorAll('.grp-btn').forEach((b) => {
         const active = b.dataset.grp === grp;
         b.className = active
-          ? 'grp-btn rounded-xl bg-indigo-600 text-white px-3 py-2 text-xs font-bold'
-          : 'grp-btn rounded-xl bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold';
+          ? 'grp-btn rounded-lg bg-indigo-600 text-white px-2.5 py-1.5 text-[11px] font-bold'
+          : 'grp-btn rounded-lg bg-slate-100 text-slate-700 px-2.5 py-1.5 text-[11px] font-bold';
       });
       renderServiceCards();
     }
@@ -1119,40 +1061,33 @@
         const sMatch =
           !q ||
           srv.title.toLowerCase().includes(q) ||
-          srv.subtitle.toLowerCase().includes(q) ||
-          srv.artCode.toLowerCase().includes(q);
+          srv.priceText.toLowerCase().includes(q);
         return gMatch && sMatch;
       });
 
       const grid = document.getElementById('services-grid');
       if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400">No service matches your search.</div>`;
+        grid.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">No service matches your search.</div>`;
         return;
       }
 
       grid.innerHTML = list
         .map((srv) => {
           const actionBtn = srv.outOfStock
-            ? `<button type="button" disabled class="mt-4 w-full rounded-xl bg-slate-100 text-slate-400 py-2.5 text-xs font-extrabold cursor-not-allowed">Out of stock</button>`
-            : `<button type="button" onclick="launchService('${srv.key}')" class="fatapay-btn mt-4 w-full rounded-xl py-2.5 text-xs font-extrabold text-white shadow-md transition">Proceed →</button>`;
+            ? `<button type="button" disabled class="mt-2 w-full rounded-lg bg-slate-100 text-slate-400 py-1.5 text-[11px] font-extrabold cursor-not-allowed">Out of stock</button>`
+            : `<button type="button" onclick="launchService('${srv.key}')" class="fatapay-btn mt-2 w-full rounded-lg py-1.5 text-[11px] font-extrabold text-white shadow transition">Proceed →</button>`;
 
           return `
-            <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-lg hover:border-indigo-300 transition flex flex-col justify-between">
+            <div class="rounded-xl border border-slate-200 bg-white p-2 sm:p-2.5 shadow-xs hover:shadow-md hover:border-indigo-300 transition flex flex-col justify-between">
               <div>
-                <div class="h-28 bg-gradient-to-r ${srv.artBg} p-4 flex flex-col justify-between text-white relative">
-                  <div class="flex items-center justify-between">
-                    <span class="rounded-md bg-black/25 px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase">${srv.artTag}</span>
-                    ${srv.outOfStock ? '<span class="rounded-md bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold">Closed</span>' : ''}
-                  </div>
-                  <div class="text-xl font-extrabold tracking-tight">${srv.artCode}</div>
+                <div class="relative rounded-lg overflow-hidden bg-slate-100">
+                  <img src="${srv.artSrc}" alt="${srv.title}" class="w-full h-20 sm:h-24 object-cover block" />
+                  ${srv.outOfStock ? '<span class="absolute top-1.5 left-1.5 rounded bg-slate-900/85 px-1.5 py-0.5 text-[9px] font-bold text-white">Out of stock</span>' : ''}
                 </div>
-                <div class="p-4 pb-0">
-                  <h4 class="text-sm font-extrabold text-slate-900">${srv.title}</h4>
-                  <p class="text-xs text-slate-500 mt-1">${srv.subtitle}</p>
-                  <p class="text-base font-extrabold text-indigo-700 mt-3">${srv.priceText}</p>
-                </div>
+                <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 mt-2 leading-tight line-clamp-1">${srv.title}</h4>
+                <p class="text-xs sm:text-sm font-extrabold text-indigo-700 mt-1">${srv.priceText}</p>
               </div>
-              <div class="p-4 pt-0">${actionBtn}</div>
+              ${actionBtn}
             </div>
           `;
         })
@@ -1172,7 +1107,7 @@
       selectedVariant = srv.variants.length ? srv.variants[0] : null;
 
       document.getElementById('ws-title').textContent = srv.title;
-      document.getElementById('ws-desc').textContent = srv.subtitle;
+      document.getElementById('ws-desc').textContent = `${srv.priceText} • Fast processing`;
 
       renderMethods();
       renderVariants();
@@ -1189,11 +1124,11 @@
         .map((m) => {
           const active = m.id === selectedMethod;
           return `
-            <button type="button" onclick="pickMethod('${m.id}')" class="rounded-2xl border-2 p-3 text-left transition ${
+            <button type="button" onclick="pickMethod('${m.id}')" class="rounded-xl border-2 p-2.5 text-left transition ${
               active ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-200 hover:border-slate-300 bg-white'
             }">
-              <div class="text-base">${m.icon}</div>
-              <div class="text-xs font-extrabold text-slate-900 mt-1">${m.label}</div>
+              <div class="text-sm">${m.icon}</div>
+              <div class="text-xs font-extrabold text-slate-900 mt-0.5">${m.label}</div>
             </button>
           `;
         })
@@ -1218,14 +1153,12 @@
         .map((v, idx) => {
           const active = selectedVariant && selectedVariant.label === v.label;
           return `
-            <button type="button" onclick="pickVariant(${idx})" class="rounded-2xl border-2 p-3 text-left transition ${
+            <button type="button" onclick="pickVariant(${idx})" class="rounded-xl border-2 p-2.5 text-left transition ${
               active ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-200 hover:border-slate-300 bg-white'
             }">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold uppercase text-teal-700 bg-teal-50 px-2 py-0.5 rounded">${v.tag}</span>
-              </div>
-              <div class="text-xs font-extrabold text-slate-900 mt-2">${v.label}</div>
-              <div class="text-sm font-extrabold text-indigo-700 mt-0.5">${fmtNaira(v.price)}</div>
+              <span class="text-[10px] font-bold uppercase text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">${v.tag}</span>
+              <div class="text-xs font-extrabold text-slate-900 mt-1.5">${v.label}</div>
+              <div class="text-xs font-extrabold text-indigo-700 mt-0.5">${fmtNaira(v.price)}</div>
             </button>
           `;
         })
@@ -1370,19 +1303,19 @@
     function renderTransactions(txs) {
       const tbody = document.getElementById('tx-table-body');
       if (!txs.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">No transactions yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-xs text-slate-400">No transactions yet.</td></tr>`;
         return;
       }
       tbody.innerHTML = txs
         .map(
           (tx) => `
           <tr>
-            <td class="py-3 px-2 font-bold text-slate-800">${tx.service_name}</td>
-            <td class="py-3 px-2 text-xs font-semibold text-indigo-600">${tx.search_method || 'Direct'}</td>
-            <td class="py-3 px-2 text-slate-600">${tx.recipient}</td>
-            <td class="py-3 px-2 font-extrabold text-slate-900">${fmtNaira(tx.selling_price)}</td>
-            <td class="py-3 px-2"><span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">${tx.status}</span></td>
-            <td class="py-3 px-2 font-mono text-xs text-slate-400">${tx.reference}</td>
+            <td class="py-2.5 px-2 font-bold text-slate-800">${tx.service_name}</td>
+            <td class="py-2.5 px-2 text-xs font-semibold text-indigo-600">${tx.search_method || 'Direct'}</td>
+            <td class="py-2.5 px-2 text-slate-600">${tx.recipient}</td>
+            <td class="py-2.5 px-2 font-extrabold text-slate-900">${fmtNaira(tx.selling_price)}</td>
+            <td class="py-2.5 px-2"><span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">${tx.status}</span></td>
+            <td class="py-2.5 px-2 font-mono text-xs text-slate-400">${tx.reference}</td>
           </tr>
         `
         )
