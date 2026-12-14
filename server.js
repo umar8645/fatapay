@@ -11,37 +11,47 @@ const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const JWT_SECRET = process.env.JWT_SECRET || 'fatapay_default_secret_2026';
+const JWT_SECRET = process.env.JWT_SECRET || 'fatapay_production_secret_2026';
 
-// Security & Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  message: { success: false, message: 'Too many authentication attempts. Please try again later.' }
+});
+
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
-  message: { success: false, message: 'Yawan bukatu ya yi yawa, dan jira kadan.' }
+  max: 250,
+  message: { success: false, message: 'Rate limit exceeded. Please slow down.' }
 });
+
+app.use('/api/auth/', authLimiter);
 app.use('/api/', apiLimiter);
 
-// Initialize SQLite Database (Can be swapped to PostgreSQL via DATABASE_URL on Render)
 const db = new sqlite3.Database('./fatapay.sqlite', (err) => {
-  if (err) console.error('Database connection error:', err.message);
-  else console.log('Connected to Fatapay SQLite database.');
+  if (err) {
+    console.error('Database connection failed:', err.message);
+  } else {
+    console.log('Connected to FataPay database.');
+  }
 });
 
 db.serialize(() => {
+  db.run('PRAGMA foreign_keys = ON');
+
   db.run(`CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL,
     phone TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
-    pin_hash TEXT,
     wallet_balance REAL DEFAULT 0.0,
-    referral_code TEXT UNIQUE,
+    referral_code TEXT UNIQUE NOT NULL,
     referred_by TEXT,
     role TEXT DEFAULT 'user',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -58,7 +68,6 @@ db.serialize(() => {
     selling_price REAL NOT NULL,
     profit REAL NOT NULL,
     status TEXT DEFAULT 'completed',
-    meta_data TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(user_id) REFERENCES users(id)
   )`);
@@ -73,7 +82,6 @@ db.serialize(() => {
     active INTEGER DEFAULT 1
   )`);
 
-  // Seed default affordable pricing (Cost vs Selling price = Your Profit)
   const defaultServices = [
     ['MTN_1GB_SME', 'data', 'MTN 1GB SME Data (30 Days)', 255, 270],
     ['MTN_2GB_SME', 'data', 'MTN 2GB SME Data (30 Days)', 510, 535],
@@ -89,100 +97,152 @@ db.serialize(() => {
     ['CAC_BN', 'identity', 'CAC Business Name Registration', 18000, 22000]
   ];
 
-  const stmt = db.prepare(`INSERT OR IGNORE INTO services (code, category, name, cost_price, selling_price) VALUES (?, ?, ?, ?, ?)`);
+  const stmt = db.prepare(
+    `INSERT OR IGNORE INTO services (code, category, name, cost_price, selling_price) VALUES (?, ?, ?, ?, ?)`
+  );
   defaultServices.forEach((srv) => stmt.run(srv));
   stmt.finalize();
 });
 
-// Authentication Middleware
 function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
-  if (!token) return res.status(401).json({ success: false, message: 'Da fatan za a shiga asusu (Login).' });
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'Authentication required.' });
+  }
 
-  jwt.verify(token, JWT_SECRET, (err, user) => {
-    if (err) return res.status(403).json({ success: false, message: 'Token ya kare ko ba daidai ba ne.' });
-    req.user = user;
+  jwt.verify(token, JWT_SECRET, (err, decoded) => {
+    if (err) {
+      return res.status(403).json({ success: false, message: 'Invalid or expired session token.' });
+    }
+    req.user = decoded;
     next();
   });
 }
 
-// Helper: Generate Referral Code
-function generateRefCode(name) {
-  const prefix = name.replace(/[^a-zA-Z]/g, '').substring(0, 4).toUpperCase() || 'FATA';
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  return `${prefix}${rand}`;
+function generateReferralCode(name) {
+  const clean = name.replace(/[^a-zA-Z]/g, '').substring(0, 4).toUpperCase() || 'FATA';
+  const digits = Math.floor(1000 + Math.random() * 9000);
+  return `${clean}${digits}`;
 }
 
-// 1. Register Endpoint
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', service: 'FataPay' });
+});
+
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { full_name, email, phone, password, referred_by } = req.body;
     if (!full_name || !email || !phone || !password) {
-      return res.status(400).json({ success: false, message: 'Cike dukkan guraben da ake bukata.' });
+      return res.status(400).json({ success: false, message: 'Please fill in all required fields.' });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
     }
 
-    const password_hash = await bcrypt.hash(password, 10);
-    const referral_code = generateRefCode(full_name);
-    const role = (process.env.ADMIN_EMAIL && email.toLowerCase() === process.env.ADMIN_EMAIL.toLowerCase()) ? 'admin' : 'user';
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const cleanPhone = String(phone).trim();
+    const cleanName = String(full_name).trim();
+    const cleanRefBy = referred_by ? String(referred_by).trim().toUpperCase() : null;
+
+    const password_hash = await bcrypt.hash(String(password), 12);
+    const referral_code = generateReferralCode(cleanName);
+    const role =
+      process.env.ADMIN_EMAIL && normalizedEmail === process.env.ADMIN_EMAIL.toLowerCase().trim()
+        ? 'admin'
+        : 'user';
 
     db.run(
-      `INSERT INTO users (full_name, email, phone, password_hash, referral_code, referred_by, role) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [full_name.trim(), email.toLowerCase().trim(), phone.trim(), password_hash, referral_code, referred_by || null, role],
+      `INSERT INTO users (full_name, email, phone, password_hash, referral_code, referred_by, role)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [cleanName, normalizedEmail, cleanPhone, password_hash, referral_code, cleanRefBy, role],
       function (err) {
         if (err) {
-          return res.status(400).json({ success: false, message: 'Imel ko lambar waya ta riga ta yi rajista.' });
+          return res.status(400).json({
+            success: false,
+            message: 'An account with this email or phone number already exists.'
+          });
         }
-        const token = jwt.sign({ id: this.lastID, email: email.toLowerCase(), role }, JWT_SECRET, { expiresIn: '7d' });
-        res.json({ success: true, message: 'An bude asusun Fatapay cikin nasara!', token });
+        const token = jwt.sign(
+          { id: this.lastID, email: normalizedEmail, role },
+          JWT_SECRET,
+          { expiresIn: '7d' }
+        );
+        return res.status(201).json({
+          success: true,
+          message: 'FataPay account created successfully.',
+          token
+        });
       }
     );
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Kuskuren uwar garke.' });
+    return res.status(500).json({ success: false, message: 'Server error during registration.' });
   }
 });
 
-// 2. Login Endpoint
 app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
-    return res.status(400).json({ success: false, message: 'Shigar da imel da kalmar sirri.' });
+    return res.status(400).json({ success: false, message: 'Email and password are required.' });
   }
 
-  db.get(`SELECT * FROM users WHERE email = ?`, [email.toLowerCase().trim()], async (err, user) => {
+  const normalizedEmail = String(email).toLowerCase().trim();
+  db.get(`SELECT * FROM users WHERE email = ?`, [normalizedEmail], async (err, user) => {
     if (err || !user) {
-      return res.status(401).json({ success: false, message: 'Imel ko kalmar sirri ba daidai ba ne.' });
+      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
-    const valid = await bcrypt.compare(password, user.password_hash);
-    if (!valid) {
-      return res.status(401).json({ success: false, message: 'Imel ko kalmar sirri ba daidai ba ne.' });
+    const isMatch = await bcrypt.compare(String(password), user.password_hash);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
-    res.json({ success: true, message: 'Barka da dawowa Fatapay!', token });
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+    return res.json({ success: true, message: 'Welcome back to FataPay.', token });
   });
 });
 
-// 3. Get Dashboard Data (User, Wallet, Services, Transactions, Admin Profit)
 app.get('/api/dashboard', authenticateToken, (req, res) => {
   db.get(
-    `SELECT id, full_name, email, phone, wallet_balance, referral_code, role, created_at FROM users WHERE id = ?`,
+    `SELECT id, full_name, email, phone, wallet_balance, referral_code, referred_by, role, created_at
+     FROM users WHERE id = ?`,
     [req.user.id],
     (err, user) => {
-      if (err || !user) return res.status(404).json({ success: false, message: 'Ba a sami mai amfani ba.' });
+      if (err || !user) {
+        return res.status(404).json({ success: false, message: 'User account not found.' });
+      }
 
-      db.all(`SELECT * FROM services WHERE active = 1`, [], (err, services) => {
+      db.all(`SELECT * FROM services WHERE active = 1 ORDER BY id ASC`, [], (srvErr, services) => {
         db.all(
-          `SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`,
+          `SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 25`,
           [req.user.id],
-          (err, transactions) => {
+          (txErr, transactions) => {
             if (user.role === 'admin') {
-              db.get(`SELECT SUM(profit) as total_profit, COUNT(*) as total_tx FROM transactions WHERE status = 'completed'`, [], (err, stats) => {
-                res.json({ success: true, user, services, transactions, adminStats: stats || { total_profit: 0, total_tx: 0 } });
-              });
+              db.get(
+                `SELECT COALESCE(SUM(profit), 0) AS total_profit, COUNT(*) AS total_tx
+                 FROM transactions WHERE status = 'completed'`,
+                [],
+                (statErr, stats) => {
+                  return res.json({
+                    success: true,
+                    user,
+                    services: services || [],
+                    transactions: transactions || [],
+                    adminStats: stats || { total_profit: 0, total_tx: 0 }
+                  });
+                }
+              );
             } else {
-              res.json({ success: true, user, services, transactions });
+              return res.json({
+                success: true,
+                user,
+                services: services || [],
+                transactions: transactions || []
+              });
             }
           }
         );
@@ -191,133 +251,176 @@ app.get('/api/dashboard', authenticateToken, (req, res) => {
   );
 });
 
-// 4. Fund Wallet (Initialize / Verify Gateway Payment)
 app.post('/api/wallet/fund', authenticateToken, async (req, res) => {
-  const { amount, payment_reference } = req.body;
-  const numAmount = parseFloat(amount);
-  if (!numAmount || numAmount < 100) {
-    return res.status(400).json({ success: false, message: 'Mafi karancin kudin da za a saka shi ne ₦100.' });
+  const numAmount = Number(req.body.amount);
+  const paymentRef = req.body.payment_reference ? String(req.body.payment_reference).trim() : null;
+
+  if (!Number.isFinite(numAmount) || numAmount < 100) {
+    return res.status(400).json({ success: false, message: 'Minimum wallet top-up is ₦100.' });
   }
 
-  const ref = payment_reference || `FP-FUND-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const ref = paymentRef || `FP-FUND-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-  // If PAYSTACK_SECRET_KEY is configured in production, verify with Paystack API
   if (process.env.PAYSTACK_SECRET_KEY && !process.env.PAYSTACK_SECRET_KEY.includes('your_paystack')) {
+    if (!paymentRef) {
+      return res.status(400).json({ success: false, message: 'Payment reference is required for verification.' });
+    }
     try {
-      const verifyRes = await axios.get(`https://api.paystack.co/transaction/verify/${ref}`, {
-        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }
-      });
-      if (verifyRes.data.data.status !== 'success') {
-        return res.status(400).json({ success: false, message: 'Ba a tabbatar da biyan kudin ba.' });
+      const verifyRes = await axios.get(
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(paymentRef)}`,
+        {
+          headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` }
+        }
+      );
+      const txData = verifyRes.data && verifyRes.data.data;
+      if (!txData || txData.status !== 'success') {
+        return res.status(400).json({ success: false, message: 'Payment verification failed.' });
       }
     } catch (e) {
-      return res.status(400).json({ success: false, message: 'Kuskure wajen tabbatar da biya daga Paystack.' });
+      return res.status(400).json({ success: false, message: 'Unable to verify payment with provider.' });
     }
   }
 
   db.serialize(() => {
-    db.run(`UPDATE users SET wallet_balance = wallet_balance + ? WHERE id = ?`, [numAmount, req.user.id]);
+    db.run('BEGIN IMMEDIATE TRANSACTION');
     db.run(
-      `INSERT INTO transactions (user_id, reference, category, service_name, recipient, cost_price, selling_price, profit, status)
-       VALUES (?, ?, 'wallet', 'Wallet Top-up', 'Fatapay Wallet', ?, ?, 0, 'completed')`,
-      [req.user.id, ref, numAmount, numAmount],
-      function (err) {
-        if (err) return res.status(400).json({ success: false, message: 'Wannan lambar biya ta riga ta yi aiki.' });
-        res.json({ success: true, message: `An kara ₦${numAmount.toLocaleString()} a walet dinka!`, reference: ref });
+      `UPDATE users SET wallet_balance = ROUND(wallet_balance + ?, 2) WHERE id = ?`,
+      [numAmount, req.user.id],
+      function (updErr) {
+        if (updErr) {
+          db.run('ROLLBACK');
+          return res.status(500).json({ success: false, message: 'Failed to credit wallet.' });
+        }
+
+        db.run(
+          `INSERT INTO transactions (user_id, reference, category, service_name, recipient, cost_price, selling_price, profit, status)
+           VALUES (?, ?, 'wallet', 'Wallet Funding', 'FataPay Wallet', ?, ?, 0, 'completed')`,
+          [req.user.id, ref, numAmount, numAmount],
+          function (insErr) {
+            if (insErr) {
+              db.run('ROLLBACK');
+              return res.status(400).json({ success: false, message: 'Duplicate payment reference.' });
+            }
+            db.run('COMMIT');
+            return res.json({
+              success: true,
+              message: `₦${numAmount.toLocaleString('en-NG', { minimumFractionDigits: 2 })} added to your wallet.`,
+              reference: ref
+            });
+          }
+        );
       }
     );
   });
 });
 
-// 5. Purchase Service (Data, Airtime, Bills, Education, NIN/BVN)
-app.post('/api/services/purchase', authenticateToken, (req, res) => {
+app.post('/api/services/purchase', authenticateToken, async (req, res) => {
   const { service_code, recipient, custom_amount } = req.body;
-  if (!service_code || !recipient) {
-    return res.status(400).json({ success: false, message: 'Zabi sabis kuma ka shigar da lambar mai karba.' });
+  if (!service_code || !recipient || !String(recipient).trim()) {
+    return res.status(400).json({ success: false, message: 'Service and recipient details are required.' });
   }
 
-  db.get(`SELECT * FROM users WHERE id = ?`, [req.user.id], (err, user) => {
-    if (err || !user) return res.status(404).json({ success: false, message: 'Ba a sami asusu ba.' });
+  const cleanRecipient = String(recipient).trim();
+  const code = String(service_code).trim();
 
-    // Handle dynamic Airtime / Electricity bills
-    if (service_code === 'AIRTIME_ANY' || service_code === 'ELECTRICITY_BILL') {
-      const amt = parseFloat(custom_amount);
-      if (!amt || amt < 50) return res.status(400).json({ success: false, message: 'Shigar da adadin kudi daga ₦50 zuwa sama.' });
-
-      const discount = service_code === 'AIRTIME_ANY' ? amt * 0.02 : 0; // 2% discount for user
-      const providerCost = service_code === 'AIRTIME_ANY' ? amt * 0.965 : amt - 30; // Your wholesale rate
-      const sellingPrice = amt - discount;
-      const profit = sellingPrice - providerCost;
-
-      if (user.wallet_balance < sellingPrice) {
-        return res.status(400).json({ success: false, message: 'Kudin walet dinka bai isa ba. Kara kudi a walet.' });
-      }
-
-      const ref = `FP-${Date.now()}-${Math.floor(Math.random() * 9999)}`;
-      const title = service_code === 'AIRTIME_ANY' ? `Airtime Topup (₦${amt})` : `Electricity Bill (₦${amt})`;
-
-      db.serialize(() => {
-        db.run(`UPDATE users SET wallet_balance = wallet_balance - ? WHERE id = ?`, [sellingPrice, user.id]);
-        db.run(
-          `INSERT INTO transactions (user_id, reference, category, service_name, recipient, cost_price, selling_price, profit, status)
-           VALUES (?, ?, 'bills', ?, ?, ?, ?, ?, 'completed')`,
-          [user.id, ref, title, recipient, providerCost, sellingPrice, profit],
-          () => {
-            res.json({ success: true, message: `${title} ya tafi zuwa ${recipient} cikin nasara!`, reference: ref });
-          }
-        );
-      });
-      return;
+  db.get(`SELECT * FROM users WHERE id = ?`, [req.user.id], async (err, user) => {
+    if (err || !user) {
+      return res.status(404).json({ success: false, message: 'User account not found.' });
     }
 
-    // Handle Fixed Catalog Services (Data, Exam PINs, NIN/BVN)
-    db.get(`SELECT * FROM services WHERE code = ? AND active = 1`, [service_code], async (err, srv) => {
-      if (err || !srv) return res.status(404).json({ success: false, message: 'Wannan sabis din ba ya nan a yanzu.' });
+    let serviceName = '';
+    let category = '';
+    let costPrice = 0;
+    let sellingPrice = 0;
 
-      if (user.wallet_balance < srv.selling_price) {
-        return res.status(400).json({ success: false, message: `Kudin walet bai isa ba (Ana bukatar ₦${srv.selling_price}).` });
+    if (code === 'AIRTIME_ANY' || code === 'ELECTRICITY_BILL') {
+      const amt = Number(custom_amount);
+      if (!Number.isFinite(amt) || amt < 50) {
+        return res.status(400).json({ success: false, message: 'Amount must be at least ₦50.' });
       }
-
-      const ref = `FP-${Date.now()}-${Math.floor(Math.random() * 9999)}`;
-      const profit = srv.selling_price - srv.cost_price;
-
-      // External API Hook: Connect your real VTU / Identity API key in .env
-      if (process.env.VTU_API_KEY && !process.env.VTU_API_KEY.includes('your_vtu')) {
-        try {
-          await axios.post(
-            `${process.env.VTU_API_BASE_URL}/vend`,
-            { service: srv.code, recipient, reference: ref },
-            { headers: { Authorization: `Bearer ${process.env.VTU_API_KEY}` } }
-          );
-        } catch (apiErr) {
-          return res.status(502).json({ success: false, message: 'Kamfanin sadarwa bai amsa ba, ba a cire kudinka ba.' });
-        }
+      category = 'bills';
+      if (code === 'AIRTIME_ANY') {
+        serviceName = `Airtime Top-up (₦${amt.toLocaleString()})`;
+        sellingPrice = Number((amt * 0.98).toFixed(2));
+        costPrice = Number((amt * 0.965).toFixed(2));
+      } else {
+        serviceName = `Electricity Bill (₦${amt.toLocaleString()})`;
+        sellingPrice = Number((amt + 20).toFixed(2));
+        costPrice = Number(amt.toFixed(2));
       }
+    } else {
+      const srv = await new Promise((resolve) => {
+        db.get(`SELECT * FROM services WHERE code = ? AND active = 1`, [code], (sErr, row) => resolve(row || null));
+      });
+      if (!srv) {
+        return res.status(404).json({ success: false, message: 'Selected service is unavailable.' });
+      }
+      serviceName = srv.name;
+      category = srv.category;
+      costPrice = Number(srv.cost_price);
+      sellingPrice = Number(srv.selling_price);
+    }
 
-      db.serialize(() => {
-        db.run(`UPDATE users SET wallet_balance = wallet_balance - ? WHERE id = ?`, [srv.selling_price, user.id]);
-        db.run(
-          `INSERT INTO transactions (user_id, reference, category, service_name, recipient, cost_price, selling_price, profit, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'completed')`,
-          [user.id, ref, srv.category, srv.name, recipient, srv.cost_price, srv.selling_price, profit],
-          () => {
-            res.json({
-              success: true,
-              message: `An kammala ${srv.name} don ${recipient} cikin nasara!`,
-              reference: ref
+    const profit = Number((sellingPrice - costPrice).toFixed(2));
+    const ref = `FP-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    if (process.env.VTU_API_KEY && !process.env.VTU_API_KEY.includes('your_vtu')) {
+      try {
+        await axios.post(
+          `${process.env.VTU_API_BASE_URL}/vend`,
+          { service_code: code, recipient: cleanRecipient, reference: ref, amount: sellingPrice },
+          { headers: { Authorization: `Bearer ${process.env.VTU_API_KEY}` } }
+        );
+      } catch (apiErr) {
+        return res.status(502).json({
+          success: false,
+          message: 'Upstream provider failed to process order. No funds were deducted.'
+        });
+      }
+    }
+
+    db.serialize(() => {
+      db.run('BEGIN IMMEDIATE TRANSACTION');
+      db.run(
+        `UPDATE users SET wallet_balance = ROUND(wallet_balance - ?, 2)
+         WHERE id = ? AND wallet_balance >= ?`,
+        [sellingPrice, user.id, sellingPrice],
+        function (updErr) {
+          if (updErr || this.changes === 0) {
+            db.run('ROLLBACK');
+            return res.status(400).json({
+              success: false,
+              message: `Insufficient wallet balance. Required: ₦${sellingPrice.toLocaleString('en-NG', { minimumFractionDigits: 2 })}.`
             });
           }
-        );
-      });
+
+          db.run(
+            `INSERT INTO transactions (user_id, reference, category, service_name, recipient, cost_price, selling_price, profit, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'completed')`,
+            [user.id, ref, category, serviceName, cleanRecipient, costPrice, sellingPrice, profit],
+            function (insErr) {
+              if (insErr) {
+                db.run('ROLLBACK');
+                return res.status(500).json({ success: false, message: 'Failed to record transaction.' });
+              }
+              db.run('COMMIT');
+              return res.json({
+                success: true,
+                message: `${serviceName} completed for ${cleanRecipient}.`,
+                reference: ref
+              });
+            }
+          );
+        }
+      );
     });
   });
 });
 
-// Fallback to index.html for SPA
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 app.listen(PORT, () => {
-  console.log(`Fatapay Server yana aiki a tashar http://localhost:${PORT}`);
+  console.log(`FataPay server running on port ${PORT}`);
 });
