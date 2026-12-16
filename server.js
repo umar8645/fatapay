@@ -16,6 +16,15 @@ const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('he
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'fatapay.db');
 
+// Live Provider API Config (VTU, Bills, Exams, Identity)
+const VTU_API_URL = (process.env.VTU_API_URL || '').trim();
+const VTU_API_KEY = (process.env.VTU_API_KEY || '').trim();
+const VTU_AUTH_PREFIX = (process.env.VTU_AUTH_PREFIX || 'Bearer').trim();
+
+const IDENTITY_API_URL = (process.env.IDENTITY_API_URL || '').trim();
+const IDENTITY_API_KEY = (process.env.IDENTITY_API_KEY || '').trim();
+const IDENTITY_AUTH_PREFIX = (process.env.IDENTITY_AUTH_PREFIX || 'Bearer').trim();
+
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
@@ -167,7 +176,7 @@ function createReference(prefix = 'FP') {
   return `${prefix}-${stamp}-${rand}`;
 }
 
-function generateDeliveryToken(code, recipient) {
+function generateFallbackDelivery(code, recipient) {
   const digits = crypto.randomInt(100000000000, 999999999999).toString();
   if (code.startsWith('NIN') || code.includes('BVN')) {
     return `Slip / Record Ready (${recipient})`;
@@ -179,6 +188,75 @@ function generateDeliveryToken(code, recipient) {
     return `Token: ${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8, 12)}`;
   }
   return `Delivered to ${recipient}`;
+}
+
+async function fulfillWithExternalApi(payload) {
+  const { category, service_code, search_method, recipient, extra_info, amount, reference } = payload;
+  const isIdentity = category === 'identity';
+  const apiUrl = isIdentity ? IDENTITY_API_URL : VTU_API_URL;
+  const apiKey = isIdentity ? IDENTITY_API_KEY : VTU_API_KEY;
+  const authPrefix = isIdentity ? IDENTITY_AUTH_PREFIX : VTU_AUTH_PREFIX;
+
+  if (!apiUrl || !apiKey) {
+    return {
+      ok: true,
+      mode: 'internal',
+      delivery_details: generateFallbackDelivery(service_code, recipient)
+    };
+  }
+
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: authPrefix.toLowerCase() === 'token' || authPrefix.toLowerCase() === 'apikey'
+      ? `${authPrefix} ${apiKey}`
+      : `Bearer ${apiKey}`
+  };
+
+  try {
+    const resp = await axios.post(
+      apiUrl,
+      {
+        service_code,
+        category,
+        search_method,
+        recipient,
+        extra_info,
+        amount,
+        reference
+      },
+      { headers, timeout: 20000 }
+    );
+
+    const data = resp.data || {};
+    if (data.status === false || data.success === false || data.error) {
+      return {
+        ok: false,
+        message: data.message || data.error || 'Provider declined the request.'
+      };
+    }
+
+    const tokenOrPin =
+      data.pin ||
+      data.token ||
+      data.delivery_details ||
+      data.message ||
+      `Processed via API (${reference})`;
+
+    return {
+      ok: true,
+      mode: 'live_api',
+      delivery_details: String(tokenOrPin).slice(0, 240)
+    };
+  } catch (err) {
+    const errMsg =
+      (err.response && err.response.data && (err.response.data.message || err.response.data.error)) ||
+      err.message ||
+      'External provider request failed.';
+    return {
+      ok: false,
+      message: String(errMsg)
+    };
+  }
 }
 
 function signToken(user) {
@@ -312,7 +390,9 @@ app.get('/api/dashboard', authenticate, async (req, res) => {
       services,
       transactions,
       config: {
-        paystackConfigured: Boolean(PAYSTACK_SECRET_KEY)
+        paystackConfigured: Boolean(PAYSTACK_SECRET_KEY),
+        vtuApiConfigured: Boolean(VTU_API_URL && VTU_API_KEY),
+        identityApiConfigured: Boolean(IDENTITY_API_URL && IDENTITY_API_KEY)
       }
     };
 
@@ -461,12 +541,31 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
       });
     }
 
-    const newBalance = Number((Number(req.user.wallet_balance) - sellPrice).toFixed(2));
-    await runAsync(`UPDATE users SET wallet_balance = ? WHERE id = ?`, [newBalance, req.user.id]);
+    // Debit wallet first, then fulfill; refund automatically if external provider fails
+    const debitedBalance = Number((Number(req.user.wallet_balance) - sellPrice).toFixed(2));
+    await runAsync(`UPDATE users SET wallet_balance = ? WHERE id = ?`, [debitedBalance, req.user.id]);
+
+    const reference = createReference('FP');
+    const fulfillment = await fulfillWithExternalApi({
+      category: svc.category,
+      service_code: svc.code,
+      search_method,
+      recipient: recipientRaw,
+      extra_info,
+      amount: custom_amount || sellPrice,
+      reference
+    });
+
+    if (!fulfillment.ok) {
+      const refundedBalance = Number((debitedBalance + sellPrice).toFixed(2));
+      await runAsync(`UPDATE users SET wallet_balance = ? WHERE id = ?`, [refundedBalance, req.user.id]);
+      return res.status(502).json({
+        success: false,
+        message: `${fulfillment.message} Your wallet has been refunded.`
+      });
+    }
 
     const fullRecipient = extra_info ? `${recipientRaw} (${extra_info})` : recipientRaw;
-    const reference = createReference('FP');
-    const delivery_details = generateDeliveryToken(service_code, recipientRaw);
     const profit = Number((sellPrice - costPrice).toFixed(2));
 
     const txRecord = {
@@ -476,7 +575,7 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
       category: svc.category,
       search_method,
       recipient: fullRecipient,
-      delivery_details,
+      delivery_details: fulfillment.delivery_details,
       cost_price: costPrice,
       selling_price: sellPrice,
       profit,
@@ -508,7 +607,7 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
     return res.json({
       success: true,
       message: `${svc.name} completed successfully!`,
-      wallet_balance: newBalance,
+      wallet_balance: debitedBalance,
       transaction: { ...txRecord, amount: sellPrice }
     });
   } catch (err) {
