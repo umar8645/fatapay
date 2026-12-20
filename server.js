@@ -12,11 +12,12 @@ const sqlite3 = require('sqlite3').verbose();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const APP_NAME = (process.env.APP_NAME || 'NexusID').trim();
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'fatapay.db');
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'nexusid.db');
 
-// Live Provider API Config (VTU, Bills, Exams, Identity)
+// Live Provider API Config (VTU, Bills, Exams, Identity & Enrollment)
 const VTU_API_URL = (process.env.VTU_API_URL || '').trim();
 const VTU_API_KEY = (process.env.VTU_API_KEY || '').trim();
 const VTU_AUTH_PREFIX = (process.env.VTU_AUTH_PREFIX || 'Bearer').trim();
@@ -25,9 +26,13 @@ const IDENTITY_API_URL = (process.env.IDENTITY_API_URL || '').trim();
 const IDENTITY_API_KEY = (process.env.IDENTITY_API_KEY || '').trim();
 const IDENTITY_AUTH_PREFIX = (process.env.IDENTITY_AUTH_PREFIX || 'Bearer').trim();
 
+const ENROLLMENT_API_URL = (process.env.ENROLLMENT_API_URL || '').trim();
+const ENROLLMENT_API_KEY = (process.env.ENROLLMENT_API_KEY || IDENTITY_API_KEY).trim();
+const ENROLLMENT_AUTH_PREFIX = (process.env.ENROLLMENT_AUTH_PREFIX || IDENTITY_AUTH_PREFIX).trim();
+
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const authLimiter = rateLimit({
@@ -72,13 +77,22 @@ function allAsync(sql, params = []) {
 }
 
 const DEFAULT_SERVICES = [
+  // NIN Full Suite (Lookup, Slips, Modification & Agent Enrollment Queue)
   { code: 'NIN_PREMIUM', name: 'NIN Premium Slip', category: 'identity', cost_price: 120, selling_price: 200, active: 1 },
   { code: 'NIN_STANDARD', name: 'NIN Standard Slip', category: 'identity', cost_price: 100, selling_price: 180, active: 1 },
   { code: 'NIN_REGULAR', name: 'NIN Regular Slip', category: 'identity', cost_price: 100, selling_price: 180, active: 1 },
   { code: 'NIN_INFORMATION', name: 'NIN Information Slip', category: 'identity', cost_price: 90, selling_price: 160, active: 1 },
+  { code: 'NIN_MODIFY', name: 'NIN Modification (Name / DOB / Phone / Address)', category: 'identity', cost_price: 2500, selling_price: 3500, active: 1 },
+  { code: 'NIN_NEW_ENROLL', name: 'New NIN Enrollment Booking & Biometric Queue', category: 'identity', cost_price: 3500, selling_price: 5000, active: 1 },
+
+  // BVN Full Suite (Lookup, Modification & Agent Enrollment Queue)
   { code: 'BVN_VERIFY', name: 'BVN Verification & Lookup', category: 'identity', cost_price: 140, selling_price: 220, active: 1 },
+  { code: 'BVN_MODIFY', name: 'BVN Modification (Name / DOB / Phone)', category: 'identity', cost_price: 4500, selling_price: 6000, active: 1 },
+  { code: 'BVN_NEW_ENROLL', name: 'New BVN Enrollment Booking & Biometric Queue', category: 'identity', cost_price: 6500, selling_price: 8500, active: 1 },
+
   { code: 'CAC_BN', name: 'CAC Business Name Registration', category: 'identity', cost_price: 18000, selling_price: 22500, active: 1 },
 
+  // VTU, Bills & Exams
   { code: 'MTN_1GB_SME', name: 'MTN 1GB Data (30 Days)', category: 'data', cost_price: 240, selling_price: 275, active: 1 },
   { code: 'AIRTEL_1GB_CG', name: 'Airtel 1GB Data (30 Days)', category: 'data', cost_price: 250, selling_price: 285, active: 1 },
   { code: 'GLO_1GB_CG', name: 'Glo 1GB Data (30 Days)', category: 'data', cost_price: 235, selling_price: 270, active: 1 },
@@ -144,6 +158,23 @@ async function initDatabase() {
     )
   `);
 
+  await runAsync(`
+    CREATE TABLE IF NOT EXISTS enrollment_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      id_type TEXT NOT NULL,
+      request_type TEXT NOT NULL,
+      applicant_name TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      state_lga TEXT NOT NULL,
+      notes TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Pending Agent Biometrics',
+      reference TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users (id)
+    )
+  `);
+
   for (const s of DEFAULT_SERVICES) {
     await runAsync(
       `INSERT OR IGNORE INTO services (code, name, category, cost_price, selling_price, active) VALUES (?, ?, ?, ?, ?, ?)`,
@@ -151,33 +182,63 @@ async function initDatabase() {
     );
   }
 
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@fatapay.ng').toLowerCase().trim();
+  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@nexusid.ng').toLowerCase().trim();
   const existingAdmin = await getAsync(`SELECT id FROM users WHERE email = ?`, [adminEmail]);
   if (!existingAdmin) {
-    const adminPass = process.env.ADMIN_PASSWORD || 'FataAdmin@2026';
+    const adminPass = process.env.ADMIN_PASSWORD || 'NexusAdmin@2026';
     const hash = await bcrypt.hash(adminPass, 10);
     await runAsync(
       `INSERT INTO users (full_name, email, phone, password_hash, role, referral_code, wallet_balance, created_at)
-       VALUES (?, ?, ?, ?, 'admin', 'FATAADMIN', 50000, ?)`,
-      ['FataPay Admin', adminEmail, process.env.ADMIN_PHONE || '08000000000', hash, new Date().toISOString()]
+       VALUES (?, ?, ?, ?, 'admin', 'NEXUSADMIN', 50000, ?)`,
+      [`${APP_NAME} Admin`, adminEmail, process.env.ADMIN_PHONE || '08000000000', hash, new Date().toISOString()]
     );
   }
 }
 
 function createReferralCode(name) {
-  const clean = (name || 'FATA').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) || 'FATA';
+  const clean = (name || 'NXID').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) || 'NXID';
   const rand = crypto.randomInt(1000, 9999);
   return `${clean}${rand}`;
 }
 
-function createReference(prefix = 'FP') {
+function createReference(prefix = 'NX') {
   const stamp = Date.now().toString(36).toUpperCase();
   const rand = crypto.randomBytes(3).toString('hex').toUpperCase();
   return `${prefix}-${stamp}-${rand}`;
 }
 
+function buildAuthHeader(prefix, key) {
+  const p = (prefix || 'Bearer').toLowerCase();
+  if (p === 'token' || p === 'apikey' || p === 'x-api-key') {
+    return `${prefix} ${key}`;
+  }
+  return `Bearer ${key}`;
+}
+
+async function postWithRetry(url, body, headers, retries = 2) {
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await axios.post(url, body, { headers, timeout: 25000 });
+    } catch (err) {
+      lastErr = err;
+      const status = err.response && err.response.status;
+      const retriable = !status || status >= 500 || status === 429;
+      if (!retriable || attempt === retries) throw err;
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
 function generateFallbackDelivery(code, recipient) {
   const digits = crypto.randomInt(100000000000, 999999999999).toString();
+  if (code.includes('ENROLL')) {
+    return `Biometric Queue Ticket: ${digits.slice(0, 8)} (Agent Verification Required)`;
+  }
+  if (code.includes('MODIFY')) {
+    return `Modification Ticket Created (${recipient})`;
+  }
   if (code.startsWith('NIN') || code.includes('BVN')) {
     return `Slip / Record Ready (${recipient})`;
   }
@@ -192,10 +253,22 @@ function generateFallbackDelivery(code, recipient) {
 
 async function fulfillWithExternalApi(payload) {
   const { category, service_code, search_method, recipient, extra_info, amount, reference } = payload;
+  const isEnrollmentOrModify = service_code.includes('ENROLL') || service_code.includes('MODIFY');
   const isIdentity = category === 'identity';
-  const apiUrl = isIdentity ? IDENTITY_API_URL : VTU_API_URL;
-  const apiKey = isIdentity ? IDENTITY_API_KEY : VTU_API_KEY;
-  const authPrefix = isIdentity ? IDENTITY_AUTH_PREFIX : VTU_AUTH_PREFIX;
+
+  let apiUrl = VTU_API_URL;
+  let apiKey = VTU_API_KEY;
+  let authPrefix = VTU_AUTH_PREFIX;
+
+  if (isEnrollmentOrModify && ENROLLMENT_API_URL) {
+    apiUrl = ENROLLMENT_API_URL;
+    apiKey = ENROLLMENT_API_KEY;
+    authPrefix = ENROLLMENT_AUTH_PREFIX;
+  } else if (isIdentity) {
+    apiUrl = IDENTITY_API_URL;
+    apiKey = IDENTITY_API_KEY;
+    authPrefix = IDENTITY_AUTH_PREFIX;
+  }
 
   if (!apiUrl || !apiKey) {
     return {
@@ -207,13 +280,11 @@ async function fulfillWithExternalApi(payload) {
 
   const headers = {
     'Content-Type': 'application/json',
-    Authorization: authPrefix.toLowerCase() === 'token' || authPrefix.toLowerCase() === 'apikey'
-      ? `${authPrefix} ${apiKey}`
-      : `Bearer ${apiKey}`
+    Authorization: buildAuthHeader(authPrefix, apiKey)
   };
 
   try {
-    const resp = await axios.post(
+    const resp = await postWithRetry(
       apiUrl,
       {
         service_code,
@@ -224,7 +295,8 @@ async function fulfillWithExternalApi(payload) {
         amount,
         reference
       },
-      { headers, timeout: 20000 }
+      headers,
+      2
     );
 
     const data = resp.data || {};
@@ -238,6 +310,7 @@ async function fulfillWithExternalApi(payload) {
     const tokenOrPin =
       data.pin ||
       data.token ||
+      data.ticket ||
       data.delivery_details ||
       data.message ||
       `Processed via API (${reference})`;
@@ -285,6 +358,15 @@ async function authenticate(req, res, next) {
   }
 }
 
+app.get('/api/health', (req, res) => {
+  res.json({
+    success: true,
+    app: APP_NAME,
+    status: 'ok',
+    timestamp: new Date().toISOString()
+  });
+});
+
 app.post('/api/auth/register', authLimiter, async (req, res) => {
   try {
     const full_name = String(req.body.full_name || '').trim();
@@ -322,7 +404,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Account created successfully!',
+      message: `Welcome to ${APP_NAME}! Account created successfully.`,
       token,
       user
     });
@@ -366,7 +448,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
 
     return res.json({
       success: true,
-      message: `Welcome back, ${user.full_name}!`,
+      message: `Welcome back to ${APP_NAME}, ${user.full_name}!`,
       token,
       user
     });
@@ -383,16 +465,23 @@ app.get('/api/dashboard', authenticate, async (req, res) => {
       `SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 100`,
       [req.user.id]
     );
+    const enrollments = await allAsync(
+      `SELECT * FROM enrollment_requests WHERE user_id = ? ORDER BY id DESC LIMIT 50`,
+      [req.user.id]
+    );
 
     const payload = {
       success: true,
+      appName: APP_NAME,
       user: req.user,
       services,
       transactions,
+      enrollments,
       config: {
         paystackConfigured: Boolean(PAYSTACK_SECRET_KEY),
         vtuApiConfigured: Boolean(VTU_API_URL && VTU_API_KEY),
-        identityApiConfigured: Boolean(IDENTITY_API_URL && IDENTITY_API_KEY)
+        identityApiConfigured: Boolean(IDENTITY_API_URL && IDENTITY_API_KEY),
+        enrollmentApiConfigured: Boolean(ENROLLMENT_API_URL && ENROLLMENT_API_KEY)
       }
     };
 
@@ -403,8 +492,12 @@ app.get('/api/dashboard', authenticate, async (req, res) => {
       const adminUsers = await allAsync(
         `SELECT id, full_name, email, phone, role, wallet_balance, created_at FROM users ORDER BY id DESC`
       );
+      const adminEnrollments = await allAsync(
+        `SELECT * FROM enrollment_requests ORDER BY id DESC LIMIT 100`
+      );
       payload.adminStats = stats;
       payload.adminUsers = adminUsers;
+      payload.adminEnrollments = adminEnrollments;
     }
 
     return res.json(payload);
@@ -428,7 +521,8 @@ app.post('/api/wallet/fund', authenticate, async (req, res) => {
         return res.status(400).json({ success: false, message: 'Paystack reference is required.' });
       }
       const verifyResp = await axios.get(`https://api.paystack.co/transaction/verify/${encodeURIComponent(payment_reference)}`, {
-        headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` }
+        headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` },
+        timeout: 20000
       });
       const vData = verifyResp.data && verifyResp.data.data;
       if (!vData || vData.status !== 'success' || Number(vData.amount) < Math.round(amount * 100)) {
@@ -541,11 +635,10 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
       });
     }
 
-    // Debit wallet first, then fulfill; refund automatically if external provider fails
     const debitedBalance = Number((Number(req.user.wallet_balance) - sellPrice).toFixed(2));
     await runAsync(`UPDATE users SET wallet_balance = ? WHERE id = ?`, [debitedBalance, req.user.id]);
 
-    const reference = createReference('FP');
+    const reference = createReference('NX');
     const fulfillment = await fulfillWithExternalApi({
       category: svc.category,
       service_code: svc.code,
@@ -604,6 +697,26 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
       ]
     );
 
+    if (service_code.includes('ENROLL') || service_code.includes('MODIFY')) {
+      const idType = service_code.startsWith('BVN') ? 'BVN' : 'NIN';
+      const reqType = service_code.includes('NEW_ENROLL') ? 'New Enrollment' : 'Modification';
+      await runAsync(
+        `INSERT INTO enrollment_requests (user_id, id_type, request_type, applicant_name, phone, state_lga, notes, status, reference, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending Agent Biometrics', ?, ?)`,
+        [
+          req.user.id,
+          idType,
+          reqType,
+          recipientRaw,
+          req.user.phone || '',
+          extra_info || 'Not specified',
+          fulfillment.delivery_details,
+          reference,
+          new Date().toISOString()
+        ]
+      );
+    }
+
     return res.json({
       success: true,
       message: `${svc.name} completed successfully!`,
@@ -646,6 +759,30 @@ app.post('/api/admin/services/update', authenticate, async (req, res) => {
   }
 });
 
+app.post('/api/admin/enrollments/status', authenticate, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Admin access required.' });
+    }
+    const reference = String(req.body.reference || '').trim();
+    const status = String(req.body.status || '').trim();
+    if (!reference || !status) {
+      return res.status(400).json({ success: false, message: 'Reference and status are required.' });
+    }
+    const updated = await runAsync(
+      `UPDATE enrollment_requests SET status = ? WHERE reference = ?`,
+      [status, reference]
+    );
+    if (updated.changes === 0) {
+      return res.status(404).json({ success: false, message: 'Enrollment request not found.' });
+    }
+    return res.json({ success: true, message: 'Enrollment status updated.' });
+  } catch (err) {
+    console.error('Enrollment status error:', err.message);
+    return res.status(500).json({ success: false, message: 'Failed to update enrollment status.' });
+  }
+});
+
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
@@ -653,7 +790,7 @@ app.get('*', (req, res) => {
 initDatabase()
   .then(() => {
     app.listen(PORT, () => {
-      console.log(`FataPay server running on port ${PORT}`);
+      console.log(`${APP_NAME} server running on port ${PORT}`);
     });
   })
   .catch((err) => {
