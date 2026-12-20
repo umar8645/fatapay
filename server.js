@@ -12,10 +12,10 @@ const sqlite3 = require('sqlite3').verbose();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const APP_NAME = (process.env.APP_NAME || 'NexusID').trim();
+const APP_NAME = (process.env.APP_NAME || 'FataPay').trim();
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'nexusid.db');
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'fatapay.db');
 
 // Live Provider API Config (VTU, Bills, Exams, Identity & Enrollment)
 const VTU_API_URL = (process.env.VTU_API_URL || '').trim();
@@ -182,26 +182,26 @@ async function initDatabase() {
     );
   }
 
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@nexusid.ng').toLowerCase().trim();
+  const adminEmail = (process.env.ADMIN_EMAIL || 'umarmuhdfata@gmail.com').toLowerCase().trim();
   const existingAdmin = await getAsync(`SELECT id FROM users WHERE email = ?`, [adminEmail]);
   if (!existingAdmin) {
-    const adminPass = process.env.ADMIN_PASSWORD || 'NexusAdmin@2026';
+    const adminPass = process.env.ADMIN_PASSWORD || 'FataPay#Admin2026';
     const hash = await bcrypt.hash(adminPass, 10);
     await runAsync(
       `INSERT INTO users (full_name, email, phone, password_hash, role, referral_code, wallet_balance, created_at)
-       VALUES (?, ?, ?, ?, 'admin', 'NEXUSADMIN', 50000, ?)`,
+       VALUES (?, ?, ?, ?, 'admin', 'FATAADMIN', 50000, ?)`,
       [`${APP_NAME} Admin`, adminEmail, process.env.ADMIN_PHONE || '08000000000', hash, new Date().toISOString()]
     );
   }
 }
 
 function createReferralCode(name) {
-  const clean = (name || 'NXID').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) || 'NXID';
+  const clean = (name || 'FATA').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) || 'FATA';
   const rand = crypto.randomInt(1000, 9999);
   return `${clean}${rand}`;
 }
 
-function createReference(prefix = 'NX') {
+function createReference(prefix = 'FP') {
   const stamp = Date.now().toString(36).toUpperCase();
   const rand = crypto.randomBytes(3).toString('hex').toUpperCase();
   return `${prefix}-${stamp}-${rand}`;
@@ -638,7 +638,7 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
     const debitedBalance = Number((Number(req.user.wallet_balance) - sellPrice).toFixed(2));
     await runAsync(`UPDATE users SET wallet_balance = ? WHERE id = ?`, [debitedBalance, req.user.id]);
 
-    const reference = createReference('NX');
+    const reference = createReference('FP');
     const fulfillment = await fulfillWithExternalApi({
       category: svc.category,
       service_code: svc.code,
