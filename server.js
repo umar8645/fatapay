@@ -1,4 +1,5 @@
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -18,11 +19,77 @@ const pool = new Pool({
   ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
 });
 
-// Middleware
-app.use(helmet());
+// Auto-initialize tables on startup when DATABASE_URL is configured
+async function initDatabase() {
+  if (!process.env.DATABASE_URL) {
+    console.warn('DATABASE_URL not set yet; skipping DB init');
+    return;
+  }
+  await pool.query(`
+    CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+    CREATE TABLE IF NOT EXISTS users (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      full_name VARCHAR(120) NOT NULL,
+      email VARCHAR(180) UNIQUE NOT NULL,
+      phone VARCHAR(20) UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      pin_hash TEXT NOT NULL,
+      role VARCHAR(20) DEFAULT 'user',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS wallets (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      balance NUMERIC(14, 2) NOT NULL DEFAULT 0.00 CHECK (balance >= 0),
+      currency VARCHAR(5) NOT NULL DEFAULT 'NGN',
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS transactions (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      reference VARCHAR(80) UNIQUE NOT NULL,
+      idempotency_key VARCHAR(100) UNIQUE,
+      type VARCHAR(20) NOT NULL,
+      category VARCHAR(40) NOT NULL,
+      amount NUMERIC(14, 2) NOT NULL CHECK (amount > 0),
+      fee NUMERIC(14, 2) NOT NULL DEFAULT 0.00,
+      status VARCHAR(20) NOT NULL DEFAULT 'pending',
+      description TEXT,
+      recipient VARCHAR(120),
+      provider_ref VARCHAR(120),
+      metadata JSONB DEFAULT '{}'::jsonb,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS invoices (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      invoice_number VARCHAR(60) UNIQUE NOT NULL,
+      customer_name VARCHAR(120) NOT NULL,
+      customer_phone VARCHAR(30),
+      items JSONB NOT NULL,
+      total_amount NUMERIC(14, 2) NOT NULL,
+      status VARCHAR(20) DEFAULT 'unpaid',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_transactions_user_created ON transactions(user_id, created_at DESC);
+  `);
+  console.log('Database tables ready');
+}
+
+// Security & CORS
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  })
+);
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',') : '*',
+    origin: process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',').map((s) => s.trim()) : '*',
     credentials: true,
   })
 );
@@ -47,6 +114,11 @@ app.use(
   })
 );
 
+// Serve frontend directly on root URL
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
 // Helper: Generate reference
 const makeRef = (prefix = 'FTP') =>
   `${prefix}-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
@@ -58,7 +130,7 @@ function authenticate(req, res, next) {
   if (!token) return res.status(401).json({ error: 'Authentication required' });
 
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = jwt.verify(token, process.env.JWT_SECRET || 'dev-secret-change-me');
     return next();
   } catch (err) {
     return res.status(401).json({ error: 'Invalid or expired token' });
@@ -75,10 +147,7 @@ app.get('/health', async (req, res) => {
   }
 });
 
-// ==========================================
 // 1. AUTHENTICATION
-// ==========================================
-
 app.post('/api/auth/register', async (req, res) => {
   const { fullName, email, phone, password, pin } = req.body;
 
@@ -111,9 +180,11 @@ app.post('/api/auth/register', async (req, res) => {
 
     await client.query('COMMIT');
 
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, process.env.JWT_SECRET, {
-      expiresIn: '7d',
-    });
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      process.env.JWT_SECRET || 'dev-secret-change-me',
+      { expiresIn: '7d' }
+    );
 
     res.status(201).json({ user, token });
   } catch (err) {
@@ -148,9 +219,11 @@ app.post('/api/auth/login', async (req, res) => {
     const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
 
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, process.env.JWT_SECRET, {
-      expiresIn: '7d',
-    });
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      process.env.JWT_SECRET || 'dev-secret-change-me',
+      { expiresIn: '7d' }
+    );
 
     delete user.password_hash;
     res.json({ user, token });
@@ -160,10 +233,7 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-// ==========================================
 // 2. WALLET & TRANSACTIONS
-// ==========================================
-
 app.get('/api/wallet', authenticate, async (req, res) => {
   try {
     const walletRes = await pool.query(
@@ -189,7 +259,6 @@ app.get('/api/wallet', authenticate, async (req, res) => {
   }
 });
 
-// Initialize Paystack Funding
 app.post('/api/wallet/fund/init', authenticate, async (req, res) => {
   const amount = Number(req.body.amount);
   if (!amount || amount < 100) {
@@ -202,7 +271,7 @@ app.post('/api/wallet/fund/init', authenticate, async (req, res) => {
       'https://api.paystack.co/transaction/initialize',
       {
         email: req.user.email,
-        amount: Math.round(amount * 100), // Paystack expects kobo
+        amount: Math.round(amount * 100),
         reference,
         metadata: { userId: req.user.id },
       },
@@ -231,7 +300,6 @@ app.post('/api/wallet/fund/init', authenticate, async (req, res) => {
   }
 });
 
-// Paystack Webhook (auto-credits wallet safely)
 app.post('/api/webhooks/paystack', async (req, res) => {
   const signature = req.headers['x-paystack-signature'];
   const hash = crypto
@@ -255,7 +323,6 @@ app.post('/api/webhooks/paystack', async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    // Lock the transaction row to prevent double-crediting
     const txRes = await client.query(
       `SELECT id, user_id, status FROM transactions WHERE reference = $1 FOR UPDATE`,
       [reference]
@@ -286,10 +353,7 @@ app.post('/api/webhooks/paystack', async (req, res) => {
   }
 });
 
-// ==========================================
-// 3. VTPASS PURCHASE (AIRTIME / DATA / BILLS)
-// ==========================================
-
+// 3. VTPASS PURCHASE
 app.post('/api/services/purchase', authenticate, async (req, res) => {
   const { category, serviceID, billersCode, variation_code, phone, amount, pin, idempotencyKey } = req.body;
   const numericAmount = Number(amount);
@@ -299,11 +363,10 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
   }
 
   const client = await pool.connect();
-  let reference = makeRef('FTP-PAY');
+  const reference = makeRef('FTP-PAY');
   let txId;
 
   try {
-    // 1. Check idempotency key
     if (idempotencyKey) {
       const existing = await client.query(
         `SELECT * FROM transactions WHERE idempotency_key = $1 AND user_id = $2`,
@@ -314,14 +377,12 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
       }
     }
 
-    // 2. Verify PIN
     const userRes = await client.query(`SELECT pin_hash FROM users WHERE id = $1`, [req.user.id]);
     const pinValid = await bcrypt.compare(String(pin), userRes.rows[0].pin_hash);
     if (!pinValid) {
       return res.status(403).json({ error: 'Incorrect transaction PIN' });
     }
 
-    // 3. Atomic debit inside DB transaction
     await client.query('BEGIN');
 
     const walletRes = await client.query(
@@ -362,7 +423,6 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
     client.release();
   }
 
-  // 4. Call VTpass API
   try {
     const vtRes = await axios.post(
       `${process.env.VTPASS_BASE_URL}/pay`,
@@ -384,22 +444,15 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
       }
     );
 
-    const code = vtRes.data?.code;
-    const isSuccess = code === '000';
-
+    const isSuccess = vtRes.data?.code === '000';
     if (isSuccess) {
       await pool.query(
         `UPDATE transactions SET status = 'success', provider_ref = $1, metadata = $2 WHERE id = $3`,
         [vtRes.data?.requestId || reference, JSON.stringify(vtRes.data), txId]
       );
-      return res.json({
-        status: 'success',
-        reference,
-        data: vtRes.data,
-      });
+      return res.json({ status: 'success', reference, data: vtRes.data });
     }
 
-    // Provider failed -> Refund wallet automatically
     throw new Error(vtRes.data?.response_description || 'Provider declined transaction');
   } catch (err) {
     console.error('VTpass error, refunding user:', err.response?.data || err.message);
@@ -433,10 +486,7 @@ app.post('/api/services/purchase', authenticate, async (req, res) => {
   }
 });
 
-// ==========================================
 // 4. SHOPKEEPER INVOICES
-// ==========================================
-
 app.post('/api/invoices', authenticate, async (req, res) => {
   const { customerName, customerPhone, items, totalAmount } = req.body;
   if (!customerName || !Array.isArray(items) || !totalAmount) {
@@ -470,6 +520,10 @@ app.get('/api/invoices', authenticate, async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`FataPay backend running on port ${PORT}`);
-});
+initDatabase()
+  .catch((err) => console.error('DB init warning:', err.message))
+  .finally(() => {
+    app.listen(PORT, () => {
+      console.log(`FataPay backend running on port ${PORT}`);
+    });
+  });
