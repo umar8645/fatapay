@@ -1,0 +1,5 @@
+node_modules/
+.env
+fatapay.db
+fatapay.db-journal
+.DS_Store
