@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FataPay — VTU, Bills, Wallet & Business Suite</title>
+  <title>FataPay — VTU, Bills, Exams, Identity & Wallet</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -26,27 +26,26 @@
   </script>
 </head>
 <body class="bg-brand-50 text-slate-900 min-h-screen">
-  <!-- Header with custom FataPay SVG logo and Google-Translate-style language switcher -->
+  <!-- Header -->
   <header class="sticky top-0 z-30 bg-brand-950 text-white border-b border-brand-800">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <svg class="w-10 h-10 shrink-0 rounded-xl shadow" viewBox="0 0 48 48" fill="none" aria-label="FataPay Logo">
+        <svg class="w-10 h-10 shrink-0 rounded-xl shadow" viewBox="0 0 48 48" fill="none" aria-label="FataPay">
           <rect width="48" height="48" rx="12" fill="#7c3aed" />
-          <path d="M13 15h22v5H19v4h13v5H19v7h-6V15z" fill="#ffffff" />
-          <circle cx="35" cy="33" r="5" fill="#ede9fe" />
+          <path d="M13 14h22v5H19v4h13v5H19v8h-6V14z" fill="#fff" />
+          <circle cx="35" cy="34" r="5" fill="#ede9fe" />
         </svg>
         <div>
-          <div class="font-extrabold text-lg leading-tight tracking-tight">FataPay</div>
-          <div id="apiStatusText" class="text-xs text-brand-100/80">Checking server...</div>
+          <div class="font-extrabold text-lg leading-tight">FataPay</div>
+          <div id="statusBadge" class="text-xs text-brand-100/80">Ready</div>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <label for="langSelect" class="sr-only">Language</label>
         <select id="langSelect" onchange="setLanguage(this.value)"
           class="px-3 py-1.5 rounded-lg bg-brand-800 border border-brand-700 text-xs font-semibold text-white">
-          <option value="en">English (EN)</option>
-          <option value="ha">Hausa (HA)</option>
+          <option value="en">English</option>
+          <option value="ha">Hausa</option>
         </select>
         <button id="authActionBtn" type="button" onclick="openAuthModal()"
           class="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-xs font-semibold">
@@ -61,87 +60,60 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-    <!-- Locked backend URL bar so users never paste a PostgreSQL URI here -->
-    <section class="bg-white rounded-2xl p-4 border border-brand-100 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3">
-      <div class="text-xs font-semibold text-brand-900 shrink-0" data-i18n="apiLabel">API Endpoint:</div>
-      <input id="apiBaseInput" type="url"
-        class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50" />
-      <button type="button" onclick="saveApiBase()"
-        class="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold"
-        data-i18n="saveApiBtn">Save Endpoint</button>
-    </section>
-
-    <!-- Wallet Card -->
+    <!-- Wallet & Summary -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 rounded-2xl bg-gradient-to-br from-brand-950 via-brand-800 to-brand-600 text-white p-6 shadow-lg">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="text-xs uppercase tracking-wider text-brand-100" data-i18n="walletBalanceLabel">Wallet Balance</p>
+            <p class="text-xs uppercase tracking-wider text-brand-100" data-i18n="walletBalance">Wallet Balance</p>
             <div class="flex items-center gap-3 mt-1">
               <h1 id="walletBalance" class="text-3xl md:text-4xl font-extrabold">NGN 0.00</h1>
-              <button type="button" onclick="toggleBalanceMask()" class="px-2.5 py-1 rounded-lg bg-white/15 text-xs">
-                <span data-i18n="toggleMask">Hide / Show</span>
+              <button type="button" onclick="toggleBalanceMask()" class="px-2.5 py-1 rounded-lg bg-white/15 text-xs" data-i18n="toggleMask">
+                Hide / Show
               </button>
             </div>
           </div>
           <div class="text-right">
-            <div id="userNameDisplay" class="font-semibold text-sm">Guest User</div>
+            <div id="userNameDisplay" class="font-bold text-sm">Guest User</div>
             <div id="userEmailDisplay" class="text-xs text-brand-100/80" data-i18n="signInHint">Sign in to sync wallet</div>
           </div>
         </div>
 
         <div class="mt-6 flex flex-wrap gap-3">
-          <button type="button" onclick="openFundModal()"
-            class="px-4 py-2.5 rounded-xl bg-white text-brand-950 font-bold text-sm hover:bg-brand-50"
-            data-i18n="fundBtn">+ Fund Wallet</button>
-          <button type="button" onclick="refreshWallet()"
-            class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 font-semibold text-sm"
-            data-i18n="refreshBtn">Refresh Balance</button>
+          <button type="button" onclick="openFundModal()" class="px-4 py-2.5 rounded-xl bg-white text-brand-950 font-bold text-sm hover:bg-brand-50" data-i18n="fundBtn">
+            + Fund Wallet
+          </button>
+          <button type="button" onclick="refreshWallet()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 font-semibold text-sm" data-i18n="refreshBtn">
+            Refresh
+          </button>
         </div>
       </div>
 
       <div class="bg-white rounded-2xl p-5 border border-brand-100 shadow-sm flex flex-col justify-between">
         <div>
-          <h2 class="font-bold text-brand-950 text-base" data-i18n="businessSummary">Business Summary</h2>
-          <p class="text-xs text-slate-500 mt-1" data-i18n="businessSub">Instant VTU, utility bills & customer invoices</p>
+          <h2 class="font-bold text-brand-950 text-base" data-i18n="summaryTitle">Account Overview</h2>
+          <p class="text-xs text-slate-500 mt-1" data-i18n="summarySub">VTU, bills, exam PINs, identity & receipts</p>
         </div>
         <div class="grid grid-cols-2 gap-3 mt-4">
           <div class="p-3 rounded-xl bg-brand-50">
-            <div class="text-[11px] text-slate-500" data-i18n="txLabel">Transactions</div>
+            <div class="text-[11px] text-slate-500" data-i18n="txCountLabel">Transactions</div>
             <div id="txCount" class="text-xl font-bold text-brand-900">0</div>
           </div>
           <div class="p-3 rounded-xl bg-brand-50">
-            <div class="text-[11px] text-slate-500" data-i18n="invLabel">Invoices</div>
+            <div class="text-[11px] text-slate-500" data-i18n="invCountLabel">Invoices</div>
             <div id="invCount" class="text-xl font-bold text-brand-900">0</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Services with real provider & package selectors -->
-    <section class="bg-white rounded-2xl p-5 border border-brand-100 shadow-sm">
-      <h2 class="font-bold text-lg text-brand-950 mb-4" data-i18n="servicesTitle">Bills & VTU Services</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <button type="button" onclick="openServiceModal('airtime')" class="p-4 rounded-xl border border-brand-100 hover:border-brand-600 hover:bg-brand-50 text-left transition">
-          <div class="font-bold text-brand-900" data-i18n="svcAirtime">Airtime</div>
-          <div class="text-xs text-slate-500 mt-1">MTN, Glo, Airtel, 9mobile</div>
-        </button>
-        <button type="button" onclick="openServiceModal('data')" class="p-4 rounded-xl border border-brand-100 hover:border-brand-600 hover:bg-brand-50 text-left transition">
-          <div class="font-bold text-brand-900" data-i18n="svcData">Data Bundles</div>
-          <div class="text-xs text-slate-500 mt-1">Daily, Weekly & Monthly</div>
-        </button>
-        <button type="button" onclick="openServiceModal('electricity')" class="p-4 rounded-xl border border-brand-100 hover:border-brand-600 hover:bg-brand-50 text-left transition">
-          <div class="font-bold text-brand-900" data-i18n="svcPower">Electricity</div>
-          <div class="text-xs text-slate-500 mt-1">Prepaid & Postpaid</div>
-        </button>
-        <button type="button" onclick="openServiceModal('cable')" class="p-4 rounded-xl border border-brand-100 hover:border-brand-600 hover:bg-brand-50 text-left transition">
-          <div class="font-bold text-brand-900" data-i18n="svcCable">Cable TV</div>
-          <div class="text-xs text-slate-500 mt-1">DStv, GOtv, StarTimes</div>
-        </button>
-      </div>
+    <!-- Full Services Hub -->
+    <section class="bg-white rounded-2xl p-5 border border-brand-100 shadow-sm space-y-4">
+      <h2 class="font-bold text-lg text-brand-950" data-i18n="servicesTitle">All Services</h2>
+      <div id="servicesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
     </section>
 
-    <!-- Invoice & Receipt Maker -->
+    <!-- Invoice & WhatsApp Receipt -->
     <section class="bg-white rounded-2xl p-5 border border-brand-100 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="font-bold text-lg text-brand-950" data-i18n="invoiceTitle">Customer Invoice & Receipt</h2>
@@ -183,7 +155,7 @@
       <div class="text-right font-bold text-brand-950">Total: NGN <span id="invoiceTotal">0.00</span></div>
     </section>
 
-    <!-- Transactions Table -->
+    <!-- Transactions -->
     <section class="bg-white rounded-2xl p-5 border border-brand-100 shadow-sm">
       <h2 class="font-bold text-lg text-brand-950 mb-3" data-i18n="txHistory">Recent Transactions</h2>
       <div class="overflow-x-auto">
@@ -239,15 +211,17 @@
     </div>
   </div>
 
-  <!-- Service Modal with dropdown provider & plan selection -->
+  <!-- Service Modal -->
   <div id="serviceModal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 id="svcTitle" class="font-bold text-lg text-brand-950">Service Purchase</h3>
+        <h3 id="svcTitle" class="font-bold text-lg text-brand-950">Service</h3>
         <button type="button" onclick="closeModal('serviceModal')" class="text-slate-500 font-bold">✕</button>
       </div>
 
-      <label class="block text-xs font-semibold text-slate-600">Provider</label>
+      <div id="svcProviderPreview" class="flex items-center gap-3 p-3 rounded-xl bg-brand-50"></div>
+
+      <label class="block text-xs font-semibold text-slate-600">Provider / Option</label>
       <select id="svcProvider" onchange="onProviderChange()" class="w-full px-3 py-2 rounded-xl border text-sm"></select>
 
       <div id="svcPlanWrap" class="hidden">
@@ -255,80 +229,105 @@
         <select id="svcPlan" onchange="onPlanChange()" class="w-full px-3 py-2 rounded-xl border text-sm"></select>
       </div>
 
-      <input id="svcBillersCode" type="text" placeholder="Meter / Smartcard Number" class="hidden w-full px-3 py-2 rounded-xl border text-sm" />
-      <input id="svcPhone" type="text" placeholder="Recipient Phone Number (e.g. 08012345678)" class="w-full px-3 py-2 rounded-xl border text-sm" />
+      <input id="svcBillersCode" type="text" placeholder="Meter / Smartcard / Candidate / NIN / BVN" class="hidden w-full px-3 py-2 rounded-xl border text-sm" />
+      <input id="svcPhone" type="text" placeholder="Phone Number (e.g. 08012345678)" class="w-full px-3 py-2 rounded-xl border text-sm" />
       <input id="svcAmount" type="number" min="50" placeholder="Amount (NGN)" class="w-full px-3 py-2 rounded-xl border text-sm" />
       <input id="svcPin" type="password" maxlength="4" placeholder="4-Digit Transaction PIN" class="w-full px-3 py-2 rounded-xl border text-sm" />
       <div id="svcFeedback" class="text-xs text-red-600 min-h-[1rem]"></div>
-      <button id="svcSubmitBtn" type="button" onclick="submitPurchase()" class="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm">Pay Now</button>
+      <button id="svcSubmitBtn" type="button" onclick="submitPurchase()" class="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm">Continue</button>
     </div>
   </div>
 
   <script>
-    const DEFAULT_API = window.location.origin.startsWith('http')
+    const API_BASE = window.location.origin.startsWith('http')
       ? window.location.origin
       : 'https://fatapay.onrender.com';
 
-    const SERVICE_CATALOG = {
+    const SERVICE_TILES = [
+      { key: 'airtime', en: 'Airtime', ha: 'Katin Waya', sub: 'MTN · Glo · Airtel · 9mobile', badge: 'VTU', color: '#facc15', text: '#111827', needsCode: false },
+      { key: 'data', en: 'Data Bundles', ha: 'Kunshin Data', sub: 'SME · CG · Direct Plans', badge: 'DATA', color: '#7c3aed', text: '#ffffff', needsCode: false },
+      { key: 'electricity', en: 'Electricity', ha: 'Wutar Lantarki', sub: 'IKEDC · EKEDC · AEDC · KEDCO', badge: 'PWR', color: '#0284c7', text: '#ffffff', needsCode: true },
+      { key: 'cable', en: 'Cable TV', ha: 'Talabijin (TV)', sub: 'DStv · GOtv · StarTimes', badge: 'TV', color: '#2563eb', text: '#ffffff', needsCode: true },
+      { key: 'exam', en: 'Exam PINs', ha: 'PIN Ɗin Jarabawa', sub: 'WAEC · NECO · JAMB · NABTEB', badge: 'EXM', color: '#059669', text: '#ffffff', needsCode: true },
+      { key: 'nin', en: 'NIN Slip', ha: 'Cire NIN', sub: 'Standard & Premium Slip', badge: 'NIN', color: '#16a34a', text: '#ffffff', needsCode: true },
+      { key: 'bvn', en: 'BVN Verify', ha: 'Tabbatar da BVN', sub: 'Instant Bank Identity Check', badge: 'BVN', color: '#4c1d95', text: '#ffffff', needsCode: true },
+    ];
+
+    const PROVIDERS = {
       airtime: [
-        { id: 'mtn', label: 'MTN Nigeria' },
-        { id: 'glo', label: 'Glo Nigeria' },
-        { id: 'airtel', label: 'Airtel Nigeria' },
-        { id: 'etisalat', label: '9mobile' },
+        { id: 'mtn', name: 'MTN Nigeria', code: 'MTN', bg: '#facc15', fg: '#111827' },
+        { id: 'glo', name: 'Glo Nigeria', code: 'GLO', bg: '#16a34a', fg: '#ffffff' },
+        { id: 'airtel', name: 'Airtel Nigeria', code: 'AIR', bg: '#dc2626', fg: '#ffffff' },
+        { id: 'etisalat', name: '9mobile', code: '9M', bg: '#15803d', fg: '#ffffff' },
       ],
       data: [
-        { id: 'mtn-data', label: 'MTN Data', plans: [
-          { code: 'mtn-100mb-1000', label: '1GB Daily - NGN 500', amount: 500 },
-          { code: 'mtn-20gb-3000', label: '3GB Monthly - NGN 1500', amount: 1500 },
+        { id: 'mtn-data', name: 'MTN Data', code: 'MTN', bg: '#facc15', fg: '#111827', plans: [
+          { code: 'mtn-1gb-daily', label: '1GB Daily - NGN 500', amount: 500 },
+          { code: 'mtn-3gb-monthly', label: '3GB Monthly - NGN 1,500', amount: 1500 },
+          { code: 'mtn-10gb-monthly', label: '10GB Monthly - NGN 3,500', amount: 3500 },
         ]},
-        { id: 'airtel-data', label: 'Airtel Data', plans: [
-          { code: 'airt-500', label: '1.5GB Weekly - NGN 600', amount: 600 },
-          { code: 'airt-1500', label: '6GB Monthly - NGN 1500', amount: 1500 },
+        { id: 'airtel-data', name: 'Airtel Data', code: 'AIR', bg: '#dc2626', fg: '#ffffff', plans: [
+          { code: 'airt-1.5gb-weekly', label: '1.5GB Weekly - NGN 600', amount: 600 },
+          { code: 'airt-6gb-monthly', label: '6GB Monthly - NGN 1,500', amount: 1500 },
+        ]},
+        { id: 'glo-data', name: 'Glo Data', code: 'GLO', bg: '#16a34a', fg: '#ffffff', plans: [
+          { code: 'glo-2.9gb', label: '2.9GB Monthly - NGN 1,000', amount: 1000 },
         ]},
       ],
       electricity: [
-        { id: 'ikeja-electric', label: 'Ikeja Electric (IKEDC)' },
-        { id: 'eko-electric', label: 'Eko Electric (EKEDC)' },
-        { id: 'abuja-electric', label: 'Abuja Electric (AEDC)' },
-        { id: 'kano-electric', label: 'Kano Electric (KEDCO)' },
+        { id: 'ikeja-electric', name: 'Ikeja Electric (IKEDC)', code: 'IK', bg: '#0284c7', fg: '#ffffff' },
+        { id: 'eko-electric', name: 'Eko Electric (EKEDC)', code: 'EK', bg: '#0369a1', fg: '#ffffff' },
+        { id: 'abuja-electric', name: 'Abuja Electric (AEDC)', code: 'AE', bg: '#1d4ed8', fg: '#ffffff' },
+        { id: 'kano-electric', name: 'Kano Electric (KEDCO)', code: 'KD', bg: '#0f766e', fg: '#ffffff' },
       ],
       cable: [
-        { id: 'dstv', label: 'DStv', plans: [
-          { code: 'dstv-padi', label: 'DStv Padi - NGN 3600', amount: 3600 },
-          { code: 'dstv-yanga', label: 'DStv Yanga - NGN 5100', amount: 5100 },
+        { id: 'dstv', name: 'DStv', code: 'DS', bg: '#1d4ed8', fg: '#ffffff', plans: [
+          { code: 'dstv-padi', label: 'Padi - NGN 3,600', amount: 3600 },
+          { code: 'dstv-yanga', label: 'Yanga - NGN 5,100', amount: 5100 },
+          { code: 'dstv-compact', label: 'Compact - NGN 15,700', amount: 15700 },
         ]},
-        { id: 'gotv', label: 'GOtv', plans: [
-          { code: 'gotv-smallie', label: 'GOtv Smallie - NGN 1575', amount: 1575 },
-          { code: 'gotv-jinja', label: 'GOtv Jinja - NGN 3300', amount: 3300 },
+        { id: 'gotv', name: 'GOtv', code: 'GO', bg: '#059669', fg: '#ffffff', plans: [
+          { code: 'gotv-smallie', label: 'Smallie - NGN 1,575', amount: 1575 },
+          { code: 'gotv-jinja', label: 'Jinja - NGN 3,300', amount: 3300 },
         ]},
+        { id: 'startimes', name: 'StarTimes', code: 'ST', bg: '#ea580c', fg: '#ffffff', plans: [
+          { code: 'nova-monthly', label: 'Nova Monthly - NGN 1,900', amount: 1900 },
+        ]},
+      ],
+      exam: [
+        { id: 'waec', name: 'WAEC Result Checker', code: 'WC', bg: '#1e3a8a', fg: '#ffffff', plans: [{ code: 'waec-pin', label: 'WAEC PIN - NGN 3,500', amount: 3500 }] },
+        { id: 'neco', name: 'NECO Token', code: 'NC', bg: '#047857', fg: '#ffffff', plans: [{ code: 'neco-pin', label: 'NECO Token - NGN 1,200', amount: 1200 }] },
+        { id: 'jamb', name: 'JAMB UTME / DE PIN', code: 'JB', bg: '#6d28d9', fg: '#ffffff', plans: [{ code: 'jamb-pin', label: 'JAMB PIN - NGN 4,700', amount: 4700 }] },
+        { id: 'nabteb', name: 'NABTEB PIN', code: 'NB', bg: '#b45309', fg: '#ffffff', plans: [{ code: 'nabteb-pin', label: 'NABTEB PIN - NGN 1,500', amount: 1500 }] },
+      ],
+      nin: [
+        { id: 'nin-std', name: 'NIN Standard Slip', code: 'N1', bg: '#16a34a', fg: '#ffffff', plans: [{ code: 'nin-std', label: 'Standard Slip - NGN 500', amount: 500 }] },
+        { id: 'nin-prem', name: 'NIN Premium Slip', code: 'N2', bg: '#15803d', fg: '#ffffff', plans: [{ code: 'nin-prem', label: 'Premium Slip - NGN 1,000', amount: 1000 }] },
+      ],
+      bvn: [
+        { id: 'bvn-verify', name: 'BVN Verification Slip', code: 'BV', bg: '#4c1d95', fg: '#ffffff', plans: [{ code: 'bvn-check', label: 'BVN Check - NGN 700', amount: 700 }] },
       ],
     };
 
     const I18N = {
       en: {
-        apiLabel: 'API Endpoint:', saveApiBtn: 'Save Endpoint', walletBalanceLabel: 'Wallet Balance',
-        toggleMask: 'Hide / Show', signInHint: 'Sign in to sync wallet', fundBtn: '+ Fund Wallet',
-        refreshBtn: 'Refresh Balance', businessSummary: 'Business Summary',
-        businessSub: 'Instant VTU, utility bills & customer invoices', txLabel: 'Transactions',
-        invLabel: 'Invoices', servicesTitle: 'Bills & VTU Services', svcAirtime: 'Airtime',
-        svcData: 'Data Bundles', svcPower: 'Electricity', svcCable: 'Cable TV',
-        invoiceTitle: 'Customer Invoice & Receipt', shareWa: 'Share on WhatsApp',
-        saveInvoice: 'Save Invoice', txHistory: 'Recent Transactions',
+        walletBalance: 'Wallet Balance', toggleMask: 'Hide / Show', signInHint: 'Sign in to sync wallet',
+        fundBtn: '+ Fund Wallet', refreshBtn: 'Refresh', summaryTitle: 'Account Overview',
+        summarySub: 'VTU, bills, exam PINs, identity & receipts', txCountLabel: 'Transactions',
+        invCountLabel: 'Invoices', servicesTitle: 'All Services', invoiceTitle: 'Customer Invoice & Receipt',
+        shareWa: 'Share on WhatsApp', saveInvoice: 'Save Invoice', txHistory: 'Recent Transactions',
       },
       ha: {
-        apiLabel: 'Adireshin API:', saveApiBtn: 'Ajiye Adireshi', walletBalanceLabel: 'Ma’aunin Wallet',
-        toggleMask: 'Ɓoye / Nuna', signInHint: 'Shiga don daidaita wallet', fundBtn: '+ Saka Kuɗi',
-        refreshBtn: 'Sabunta Balance', businessSummary: 'Taƙaitaccen Kasuwanci',
-        businessSub: 'Kati, data, wuta, TV da rasitin abokan ciniki', txLabel: 'Ma’amaloli',
-        invLabel: 'Rasitoci', servicesTitle: 'Ayyukan Biyan Kuɗi', svcAirtime: 'Katin Waya',
-        svcData: 'Kunshin Data', svcPower: 'Wutar Lantarki', svcCable: 'Talabijin (Cable)',
-        invoiceTitle: 'Rasiti & Bayanin Ciniki', shareWa: 'Tura ta WhatsApp',
-        saveInvoice: 'Ajiye Rasiti', txHistory: 'Ma’amalolin Kwanan Nan',
+        walletBalance: 'Ma’aunin Wallet', toggleMask: 'Ɓoye / Nuna', signInHint: 'Shiga don daidaita wallet',
+        fundBtn: '+ Saka Kuɗi', refreshBtn: 'Sabunta', summaryTitle: 'Taƙaitaccen Asusu',
+        summarySub: 'Kati, data, wuta, TV, jarabawa, NIN, BVN & rasiti', txCountLabel: 'Ma’amaloli',
+        invCountLabel: 'Rasitoci', servicesTitle: 'Dukkan Ayyuka', invoiceTitle: 'Rasiti & Bayanin Ciniki',
+        shareWa: 'Tura ta WhatsApp', saveInvoice: 'Ajiye Rasiti', txHistory: 'Ma’amalolin Kwanan Nan',
       },
     };
 
     const state = {
-      apiBase: normalizeApiUrl(localStorage.getItem('fatapay_api_base') || DEFAULT_API),
+      lang: 'en',
       token: localStorage.getItem('fatapay_token') || '',
       user: JSON.parse(localStorage.getItem('fatapay_user') || 'null'),
       authMode: 'login',
@@ -338,85 +337,80 @@
       invoiceItems: [],
     };
 
-    function normalizeApiUrl(raw) {
-      const cleaned = (raw || '').trim().replace(/\/+$/, '');
-      if (!cleaned.startsWith('http://') && !cleaned.startsWith('https://')) {
-        return DEFAULT_API;
-      }
-      return cleaned;
+    function renderServiceTiles() {
+      const grid = document.getElementById('servicesGrid');
+      grid.innerHTML = SERVICE_TILES.map((t) => `
+        <button type="button" onclick="openServiceModal('${t.key}')"
+          class="p-4 rounded-xl border border-brand-100 hover:border-brand-600 hover:bg-brand-50 text-left transition flex items-start gap-3">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-[11px] shrink-0 shadow-sm"
+            style="background:${t.color};color:${t.text}">${t.badge}</span>
+          <div>
+            <div class="font-bold text-brand-950 text-sm">${state.lang === 'ha' ? t.ha : t.en}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${t.sub}</div>
+          </div>
+        </button>
+      `).join('');
     }
 
-    document.getElementById('apiBaseInput').value = state.apiBase;
-
     function setLanguage(lang) {
-      document.documentElement.lang = lang;
+      state.lang = lang;
       const dict = I18N[lang] || I18N.en;
       document.querySelectorAll('[data-i18n]').forEach((el) => {
         const key = el.getAttribute('data-i18n');
         if (dict[key]) el.textContent = dict[key];
       });
-    }
-
-    function saveApiBase() {
-      const raw = document.getElementById('apiBaseInput').value.trim();
-      if (raw.startsWith('postgres://') || raw.startsWith('postgresql://')) {
-        alert('Enter the HTTPS server URL (https://fatapay.onrender.com), not a PostgreSQL connection string.');
-        document.getElementById('apiBaseInput').value = DEFAULT_API;
-        return;
-      }
-      state.apiBase = normalizeApiUrl(raw);
-      document.getElementById('apiBaseInput').value = state.apiBase;
-      localStorage.setItem('fatapay_api_base', state.apiBase);
-      checkHealth();
-      refreshWallet();
-    }
-
-    async function checkHealth() {
-      const badge = document.getElementById('apiStatusText');
-      try {
-        const res = await fetch(`${state.apiBase}/health`);
-        badge.textContent = res.ok ? 'Server Online' : 'Server Issue';
-      } catch {
-        badge.textContent = 'Offline / Check URL';
-      }
+      renderServiceTiles();
     }
 
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function openAuthModal() { document.getElementById('authFeedback').textContent = ''; openModal('authModal'); }
-
-    function openFundModal() {
-      if (!state.token) return openAuthModal();
-      document.getElementById('fundFeedback').textContent = '';
-      openModal('fundModal');
-    }
+    function openFundModal() { if (!state.token) return openAuthModal(); document.getElementById('fundFeedback').textContent = ''; openModal('fundModal'); }
 
     function openServiceModal(category) {
       if (!state.token) return openAuthModal();
       state.category = category;
-      const providers = SERVICE_CATALOG[category] || [];
-      const provSelect = document.getElementById('svcProvider');
-      provSelect.innerHTML = providers.map((p) => `<option value="${p.id}">${p.label}</option>`).join('');
+      const tile = SERVICE_TILES.find((t) => t.key === category);
+      const list = PROVIDERS[category] || [];
+      const sel = document.getElementById('svcProvider');
+      sel.innerHTML = list.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
 
-      const needsMeter = category === 'electricity' || category === 'cable';
-      const meterInput = document.getElementById('svcBillersCode');
-      meterInput.classList.toggle('hidden', !needsMeter);
-      meterInput.placeholder = category === 'electricity' ? 'Meter Number' : 'Smartcard / IUC Number';
+      const codeInput = document.getElementById('svcBillersCode');
+      codeInput.classList.toggle('hidden', !tile?.needsCode);
+      const placeholders = {
+        electricity: 'Meter Number',
+        cable: 'Smartcard / IUC Number',
+        exam: 'Candidate / Phone Reference',
+        nin: '11-Digit NIN Number',
+        bvn: '11-Digit BVN Number',
+      };
+      codeInput.placeholder = placeholders[category] || 'Reference Number';
 
-      document.getElementById('svcTitle').textContent = `${category.toUpperCase()} Purchase`;
+      document.getElementById('svcTitle').textContent = state.lang === 'ha' ? tile.ha : tile.en;
       document.getElementById('svcFeedback').textContent = '';
       onProviderChange();
       openModal('serviceModal');
     }
 
     function onProviderChange() {
-      const providers = SERVICE_CATALOG[state.category] || [];
-      const selected = providers.find((p) => p.id === document.getElementById('svcProvider').value);
+      const list = PROVIDERS[state.category] || [];
+      const prov = list.find((p) => p.id === document.getElementById('svcProvider').value) || list[0];
+      if (!prov) return;
+
+      document.getElementById('svcProviderPreview').innerHTML = `
+        <span class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-xs"
+          style="background:${prov.bg};color:${prov.fg}">${prov.code}</span>
+        <div>
+          <div class="font-bold text-brand-950 text-sm">${prov.name}</div>
+          <div class="text-xs text-slate-500">Instant processing</div>
+        </div>
+      `;
+
       const planWrap = document.getElementById('svcPlanWrap');
       const planSelect = document.getElementById('svcPlan');
-      if (selected && selected.plans && selected.plans.length) {
+      if (prov.plans && prov.plans.length) {
         planWrap.classList.remove('hidden');
-        planSelect.innerHTML = selected.plans.map((pl) => `<option value="${pl.code}" data-amount="${pl.amount}">${pl.label}</option>`).join('');
+        planSelect.innerHTML = prov.plans.map((pl) => `<option value="${pl.code}" data-amount="${pl.amount}">${pl.label}</option>`).join('');
         onPlanChange();
       } else {
         planWrap.classList.add('hidden');
@@ -426,9 +420,7 @@
 
     function onPlanChange() {
       const opt = document.getElementById('svcPlan').selectedOptions[0];
-      if (opt && opt.dataset.amount) {
-        document.getElementById('svcAmount').value = opt.dataset.amount;
-      }
+      if (opt?.dataset.amount) document.getElementById('svcAmount').value = opt.dataset.amount;
     }
 
     function switchAuthTab(mode) {
@@ -444,7 +436,6 @@
       const fb = document.getElementById('authFeedback');
       fb.textContent = '';
       btn.disabled = true;
-      btn.textContent = 'Please wait...';
       try {
         const email = document.getElementById('authEmail').value.trim();
         const password = document.getElementById('authPassword').value;
@@ -452,15 +443,9 @@
         const payload = state.authMode === 'register'
           ? { fullName: document.getElementById('regName').value.trim(), phone: document.getElementById('regPhone').value.trim(), pin: document.getElementById('regPin').value.trim(), email, password }
           : { email, password };
-
-        const res = await fetch(`${state.apiBase}${endpoint}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
+        const res = await fetch(`${API_BASE}${endpoint}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         const data = await res.json();
         if (!res.ok) { fb.textContent = data.error || 'Authentication failed'; return; }
-
         state.token = data.token;
         state.user = data.user;
         localStorage.setItem('fatapay_token', data.token);
@@ -470,10 +455,9 @@
         await refreshWallet();
         await loadInvoices();
       } catch {
-        fb.textContent = 'Network error. Verify API Endpoint.';
+        fb.textContent = 'Connection error. Please try again.';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Continue';
       }
     }
 
@@ -496,17 +480,15 @@
     }
 
     function toggleBalanceMask() { state.balanceHidden = !state.balanceHidden; renderBalance(); }
-
     function renderBalance() {
-      const el = document.getElementById('walletBalance');
-      el.textContent = state.balanceHidden
+      document.getElementById('walletBalance').textContent = state.balanceHidden
         ? 'NGN ••••••'
         : `NGN ${Number(state.currentBalance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
     }
 
     async function refreshWallet() {
       if (!state.token) return;
-      const res = await fetch(`${state.apiBase}/api/wallet`, { headers: { Authorization: `Bearer ${state.token}` } });
+      const res = await fetch(`${API_BASE}/api/wallet`, { headers: { Authorization: `Bearer ${state.token}` } });
       if (!res.ok) return;
       const data = await res.json();
       state.currentBalance = data.wallet?.balance || 0;
@@ -529,24 +511,22 @@
       const fb = document.getElementById('fundFeedback');
       fb.textContent = '';
       const amount = Number(document.getElementById('fundAmount').value);
-      if (!amount || amount < 100) { fb.textContent = 'Minimum amount is NGN 100'; return; }
+      if (!amount || amount < 100) { fb.textContent = 'Minimum funding is NGN 100'; return; }
       btn.disabled = true;
-      btn.textContent = 'Redirecting...';
       try {
-        const res = await fetch(`${state.apiBase}/api/wallet/fund/init`, {
+        const res = await fetch(`${API_BASE}/api/wallet/fund/init`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.token}` },
           body: JSON.stringify({ amount }),
         });
         const data = await res.json();
-        if (!res.ok) { fb.textContent = data.error || 'Could not start payment'; return; }
+        if (!res.ok) { fb.textContent = data.error || 'Payment gateway not configured yet'; return; }
         window.open(data.authorization_url, '_blank');
         closeModal('fundModal');
       } catch {
-        fb.textContent = 'Payment gateway unavailable.';
+        fb.textContent = 'Unable to reach payment gateway.';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Proceed to Payment';
       }
     }
 
@@ -566,23 +546,21 @@
       };
       if (!payload.phone || !payload.amount || !payload.pin) { fb.textContent = 'Enter phone, amount, and 4-digit PIN.'; return; }
       btn.disabled = true;
-      btn.textContent = 'Processing...';
       try {
-        const res = await fetch(`${state.apiBase}/api/services/purchase`, {
+        const res = await fetch(`${API_BASE}/api/services/purchase`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.token}` },
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (!res.ok || data.status !== 'success') { fb.textContent = data.error || 'Purchase failed'; return; }
-        alert(`Success! Ref: ${data.reference}`);
+        if (!res.ok || data.status !== 'success') { fb.textContent = data.error || 'Request failed'; return; }
+        alert(`Completed! Ref: ${data.reference}`);
         closeModal('serviceModal');
         await refreshWallet();
       } catch {
-        fb.textContent = 'Network error during purchase.';
+        fb.textContent = 'Network error.';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Pay Now';
       }
     }
 
@@ -613,8 +591,7 @@
       const customerPhone = document.getElementById('invPhone').value.trim();
       const totalAmount = state.invoiceItems.reduce((acc, i) => acc + i.total, 0);
       if (!customerName || !totalAmount) return alert('Add customer name and items first');
-
-      const res = await fetch(`${state.apiBase}/api/invoices`, {
+      const res = await fetch(`${API_BASE}/api/invoices`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.token}` },
         body: JSON.stringify({ customerName, customerPhone, items: state.invoiceItems, totalAmount }),
@@ -627,7 +604,7 @@
 
     async function loadInvoices() {
       if (!state.token) return;
-      const res = await fetch(`${state.apiBase}/api/invoices`, { headers: { Authorization: `Bearer ${state.token}` } });
+      const res = await fetch(`${API_BASE}/api/invoices`, { headers: { Authorization: `Bearer ${state.token}` } });
       if (!res.ok) return;
       const data = await res.json();
       document.getElementById('invCount').textContent = (data.invoices || []).length;
@@ -642,9 +619,9 @@
       window.open(phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`, '_blank');
     }
 
+    renderServiceTiles();
     renderUser();
     renderBalance();
-    checkHealth();
     refreshWallet();
     loadInvoices();
   </script>
