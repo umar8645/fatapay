@@ -1,1 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FataPay — VTU, Bills, Wallet & Invoice Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              950: '#2e1065',
+              900: '#4c1d95',
+              800: '#5b21b6',
+              700: '#6d28d9',
+              600: '#7c3aed',
+              500: '#8b5cf6',
+              100: '#ede9fe',
+              50:  '#f5f3ff',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-brand-50 text-slate-900 min-h-screen">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-brand-950 text-white border-b border-brand-800">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center font-extrabold text-lg shadow">
+          FP
+        </div>
+        <div>
+          <div class="font-bold text-lg leading-tight">FataPay</div>
+          <div id="apiBadge" class="text-xs text-brand-100/80">Connected API</div>
+        </div>
+      </div>
 
+      <div class="flex items-center gap-2">
+        <button id="langBtn" onclick="toggleLang()" class="px-3 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-700 text-xs font-semibold">
+          EN / HA
+        </button>
+        <button id="authActionBtn" onclick="openAuthModal()" class="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-xs font-semibold">
+          Login / Register
+        </button>
+        <button id="logoutBtn" onclick="logout()" class="hidden px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- API Base URL Config Bar -->
+    <section class="bg-white rounded-2xl p-4 border border-brand-100 shadow-sm flex flex-col md:flex-row md:items-center gap-3">
+      <div class="text-xs font-semibold text-brand-900 shrink-0">Render Backend URL:</div>
+      <input id="apiBaseInput" type="url"
+        placeholder="https://your-fatapay-api.onrender.com"
+        class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
+      <button onclick="saveApiBase()" class="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold">
+        Save API URL
+      </button>
+    </section>
+
+    <!-- Wallet & Profile Overview -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 rounded-2xl bg-gradient-to-br from-brand-950 via-brand-800 to-brand-600 text-white p-6 shadow-lg">
+        <div class="flex items-center justify-between">
+          <div>
+            <p id="lblBalance" class="text-xs uppercase tracking-wider text-brand-100">Wallet Balance</p>
+            <div class="flex items-center gap-3 mt-1">
+              <h1 id="walletBalance" class="text-3xl md:text-4xl font-extrabold">NGN 0.00</h1>
+              <button onclick="toggleBalanceMask()" class="px-2.5 py-1 rounded-lg bg-white/15 text-xs">Hide/Show</button>
+            </div>
+          </div>
+          <div class="text-right">
+            <div id="userNameDisplay" class="font-semibold text-sm">Guest User</div>
+            <div id="userEmailDisplay" class="text-xs text-brand-100/80">Sign in to sync wallet</div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button onclick="openFundModal()" class="px-4 py-2.5 rounded-xl bg-white text-brand-950 font-bold text-sm hover:bg-brand-50">
+            + Fund Wallet (Paystack)
+          </button>
+          <button onclick="refreshWallet()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 font-semibold text-sm">
+            Refresh Balance
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-brand-100 shadow-sm flex flex-col justify-between">
+        <div>
+          <h2 id="lblQuickStats" class="font-bold text-brand-950 text-base">Account Status</h2>
+          <p class="text-xs text-slate-500 mt-1">Real PostgreSQL ledger + idempotency + auto-refund</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 mt-4">
+          <div class="p-3 rounded-xl bg-brand-50">
+            <div class="text-[11px] text-slate-500">Transactions</div>
+            <div id="txCount" class="text-xl font-bold text-brand-900">0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-brand-50">
+            <div class="text-[11px] text-slate-500">Invoices</div>
+            <div id="invCount" class="text-xl font-bold text-brand-900">0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services Grid -->
+    <section class="bg-white rounded-2xl p-5 border border-brand-100 shadow-sm">
+      <h2 id="lblServices" class="font-bold text-lg text-brand-950 mb-4">Instant Services</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button onclick="openServiceModal('airtime')" class="p-4 rounded-xl border border-brand-100 hover:border-brand-600 hover:bg-brand-50 text-left transition">
+          <div class="font-bold text-brand-900">Airtime</div>
+          <div class="text-xs text-slate-500 mt-1">MTN, Glo, Airtel, 9mobile</div>
+        </button>
+        <button onclick="openServiceModal('data')" class="p-4 rounded-xl border border-brand-100 hover:border-brand-600 hover:bg-brand-50 text-left transition">
+          <div class="font-bold text-brand-900">Data Bundles</div>
+          <div class="text-xs text-slate-500 mt-1">SME, CG & Direct plans</div>
+        </button>
+        <button onclick="openServiceModal('electricity')" class="p-4 rounded-xl border border-brand-100 hover:border-brand-600 hover:bg-brand-50 text-left transition">
+          <div class="font-bold text-brand-900">Electricity</div>
+          <div class="text-xs text-slate-500 mt-1">Prepaid & Postpaid meters</div>
+        </button>
+        <button onclick="openServiceModal('cable')" class="p-4 rounded-xl border border-brand-100 hover:border-brand-600 hover:bg-brand-50 text-left transition">
+          <div class="font-bold text-brand-900">Cable TV</div>
+          <div class="text-xs text-slate-500 mt-1">DSTV, GOTV, Startimes</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Shopkeeper Invoice Maker -->
+    <section class="bg-white rounded-2xl p-5 border border-brand-100 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold text-lg text-brand-950">Shopkeeper Invoice & Receipt</h2>
+        <button onclick="shareInvoiceWhatsApp()" class="px-3.5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold">
+          Share on WhatsApp
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input id="invCustomer" type="text" placeholder="Customer Name" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <input id="invPhone" type="text" placeholder="Customer Phone (e.g. 23480...)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <button onclick="saveInvoice()" class="px-4 py-2 rounded-xl bg-brand-900 hover:bg-brand-950 text-white text-sm font-semibold">
+          Save Invoice to DB
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+        <input id="itemName" type="text" placeholder="Item name" class="md:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <input id="itemQty" type="number" min="1" value="1" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <div class="flex gap-2">
+          <input id="itemPrice" type="number" min="1" placeholder="Price" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <button onclick="addInvoiceItem()" class="px-3 py-2 rounded-xl bg-brand-600 text-white text-sm font-bold">+</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-brand-50 text-brand-950 text-left">
+              <th class="p-2.5 rounded-l-lg">Item</th>
+              <th class="p-2.5">Qty</th>
+              <th class="p-2.5">Price</th>
+              <th class="p-2.5 rounded-r-lg">Total</th>
+            </tr>
+          </thead>
+          <tbody id="invoiceItemsBody"></tbody>
+        </table>
+      </div>
+      <div class="text-right font-bold text-brand-950">
+        Total: NGN <span id="invoiceTotal">0.00</span>
+      </div>
+    </section>
+
+    <!-- Transaction History -->
+    <section class="bg-white rounded-2xl p-5 border border-brand-100 shadow-sm">
+      <h2 class="font-bold text-lg text-brand-950 mb-3">Transactions</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-brand-50 text-brand-950 text-left">
+              <th class="p-2.5">Reference</th>
+              <th class="p-2.5">Category</th>
+              <th class="p-2.5">Recipient</th>
+              <th class="p-2.5">Amount</th>
+              <th class="p-2.5">Status</th>
+            </tr>
+          </thead>
+          <tbody id="txTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="authTitle" class="font-bold text-lg text-brand-950">Login to FataPay</h3>
+        <button onclick="closeModal('authModal')" class="text-slate-500 font-bold">✕</button>
+      </div>
+
+      <div class="flex gap-2 text-xs font-semibold">
+        <button id="tabLogin" onclick="switchAuthTab('login')" class="flex-1 py-2 rounded-lg bg-brand-700 text-white">Login</button>
+        <button id="tabRegister" onclick="switchAuthTab('register')" class="flex-1 py-2 rounded-lg bg-brand-100 text-brand-900">Register</button>
+      </div>
+
+      <div id="registerFields" class="hidden space-y-2.5">
+        <input id="regName" type="text" placeholder="Full Name" class="w-full px-3 py-2 rounded-xl border text-sm" />
+        <input id="regPhone" type="text" placeholder="Phone (e.g. 08012345678)" class="w-full px-3 py-2 rounded-xl border text-sm" />
+        <input id="regPin" type="password" maxlength="4" placeholder="4-Digit Transaction PIN" class="w-full px-3 py-2 rounded-xl border text-sm" />
+      </div>
+
+      <input id="authEmail" type="email" placeholder="Email Address" class="w-full px-3 py-2 rounded-xl border text-sm" />
+      <input id="authPassword" type="password" placeholder="Password" class="w-full px-3 py-2 rounded-xl border text-sm" />
+
+      <button onclick="submitAuth()" class="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm">
+        Continue
+      </button>
+    </div>
+  </div>
+
+  <!-- Fund Modal -->
+  <div id="fundModal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-brand-950">Fund Wallet (Paystack)</h3>
+        <button onclick="closeModal('fundModal')" class="text-slate-500 font-bold">✕</button>
+      </div>
+      <input id="fundAmount" type="number" min="100" placeholder="Amount in NGN (e.g. 1000)" class="w-full px-3 py-2 rounded-xl border text-sm" />
+      <button onclick="initPaystackFunding()" class="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm">
+        Proceed to Paystack
+      </button>
+    </div>
+  </div>
+
+  <!-- Service Modal -->
+  <div id="serviceModal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="svcTitle" class="font-bold text-lg text-brand-950">Service Purchase</h3>
+        <button onclick="closeModal('serviceModal')" class="text-slate-500 font-bold">✕</button>
+      </div>
+      <input id="svcServiceId" type="text" placeholder="serviceID (e.g. mtn, mtn-data, ikeja-electric, dstv)" class="w-full px-3 py-2 rounded-xl border text-sm" />
+      <input id="svcVariation" type="text" placeholder="variation_code (for data/cable, optional)" class="w-full px-3 py-2 rounded-xl border text-sm" />
+      <input id="svcBillersCode" type="text" placeholder="Meter / Smartcard number (optional)" class="w-full px-3 py-2 rounded-xl border text-sm" />
+      <input id="svcPhone" type="text" placeholder="Recipient Phone Number" class="w-full px-3 py-2 rounded-xl border text-sm" />
+      <input id="svcAmount" type="number" min="50" placeholder="Amount (NGN)" class="w-full px-3 py-2 rounded-xl border text-sm" />
+      <input id="svcPin" type="password" maxlength="4" placeholder="4-Digit Transaction PIN" class="w-full px-3 py-2 rounded-xl border text-sm" />
+      <button onclick="submitPurchase()" class="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm">
+        Pay Now
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      apiBase: localStorage.getItem('fatapay_api_base') || 'https://your-fatapay-api.onrender.com',
+      token: localStorage.getItem('fatapay_token') || '',
+      user: JSON.parse(localStorage.getItem('fatapay_user') || 'null'),
+      authMode: 'login',
+      category: 'airtime',
+      balanceHidden: false,
+      currentBalance: 0,
+      invoiceItems: [],
+    };
+
+    document.getElementById('apiBaseInput').value = state.apiBase;
+
+    function saveApiBase() {
+      const val = document.getElementById('apiBaseInput').value.trim().replace(/\/+$/, '');
+      if (!val) return alert('Enter a valid Render API URL');
+      state.apiBase = val;
+      localStorage.setItem('fatapay_api_base', val);
+      alert('API URL saved');
+      refreshWallet();
+    }
+
+    function toggleLang() {
+      const isHa = document.getElementById('lblBalance').textContent === 'Wallet Balance';
+      document.getElementById('lblBalance').textContent = isHa ? 'Ma’aunin Kuɗi (Wallet)' : 'Wallet Balance';
+      document.getElementById('lblServices').textContent = isHa ? 'Ayyukan Gaggawa' : 'Instant Services';
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openAuthModal() { openModal('authModal'); }
+    function openFundModal() {
+      if (!state.token) return openAuthModal();
+      openModal('fundModal');
+    }
+
+    function openServiceModal(category) {
+      if (!state.token) return openAuthModal();
+      state.category = category;
+      document.getElementById('svcTitle').textContent = `Buy ${category.toUpperCase()}`;
+      const defaults = { airtime: 'mtn', data: 'mtn-data', electricity: 'ikeja-electric', cable: 'dstv' };
+      document.getElementById('svcServiceId').value = defaults[category] || '';
+      openModal('serviceModal');
+    }
+
+    function switchAuthTab(mode) {
+      state.authMode = mode;
+      document.getElementById('registerFields').classList.toggle('hidden', mode !== 'register');
+      document.getElementById('authTitle').textContent = mode === 'register' ? 'Create FataPay Account' : 'Login to FataPay';
+      document.getElementById('tabLogin').className = mode === 'login' ? 'flex-1 py-2 rounded-lg bg-brand-700 text-white' : 'flex-1 py-2 rounded-lg bg-brand-100 text-brand-900';
+      document.getElementById('tabRegister').className = mode === 'register' ? 'flex-1 py-2 rounded-lg bg-brand-700 text-white' : 'flex-1 py-2 rounded-lg bg-brand-100 text-brand-900';
+    }
+
+    async function submitAuth() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const endpoint = state.authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const payload = state.authMode === 'register'
+        ? {
+            fullName: document.getElementById('regName').value.trim(),
+            phone: document.getElementById('regPhone').value.trim(),
+            pin: document.getElementById('regPin').value.trim(),
+            email,
+            password,
+          }
+        : { email, password };
+
+      const res = await fetch(`${state.apiBase}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Authentication failed');
+
+      state.token = data.token;
+      state.user = data.user;
+      localStorage.setItem('fatapay_token', data.token);
+      localStorage.setItem('fatapay_user', JSON.stringify(data.user));
+      closeModal('authModal');
+      renderUser();
+      await refreshWallet();
+      await loadInvoices();
+    }
+
+    function logout() {
+      state.token = '';
+      state.user = null;
+      localStorage.removeItem('fatapay_token');
+      localStorage.removeItem('fatapay_user');
+      renderUser();
+    }
+
+    function renderUser() {
+      const loggedIn = Boolean(state.token && state.user);
+      document.getElementById('authActionBtn').classList.toggle('hidden', loggedIn);
+      document.getElementById('logoutBtn').classList.toggle('hidden', !loggedIn);
+      document.getElementById('userNameDisplay').textContent = loggedIn ? state.user.full_name : 'Guest User';
+      document.getElementById('userEmailDisplay').textContent = loggedIn ? state.user.email : 'Sign in to sync wallet';
+    }
+
+    function toggleBalanceMask() {
+      state.balanceHidden = !state.balanceHidden;
+      renderBalance();
+    }
+
+    function renderBalance() {
+      const el = document.getElementById('walletBalance');
+      el.textContent = state.balanceHidden
+        ? 'NGN ••••••'
+        : `NGN ${Number(state.currentBalance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+    }
+
+    async function refreshWallet() {
+      if (!state.token) return;
+      const res = await fetch(`${state.apiBase}/api/wallet`, {
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      state.currentBalance = data.wallet?.balance || 0;
+      renderBalance();
+      const txs = data.transactions || [];
+      document.getElementById('txCount').textContent = txs.length;
+      document.getElementById('txTableBody').innerHTML = txs.map(t => `
+        <tr class="border-t border-slate-100">
+          <td class="p-2.5 font-mono text-xs">${t.reference}</td>
+          <td class="p-2.5 capitalize">${t.category}</td>
+          <td class="p-2.5">${t.recipient || '-'}</td>
+          <td class="p-2.5 font-semibold">${Number(t.amount).toLocaleString()}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-xs bg-brand-100 text-brand-900">${t.status}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    async function initPaystackFunding() {
+      const amount = Number(document.getElementById('fundAmount').value);
+      const res = await fetch(`${state.apiBase}/api/wallet/fund/init`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${state.token}`,
+        },
+        body: JSON.stringify({ amount }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Could not initialize funding');
+      window.open(data.authorization_url, '_blank');
+      closeModal('fundModal');
+    }
+
+    async function submitPurchase() {
+      const payload = {
+        category: state.category,
+        serviceID: document.getElementById('svcServiceId').value.trim(),
+        variation_code: document.getElementById('svcVariation').value.trim() || undefined,
+        billersCode: document.getElementById('svcBillersCode').value.trim() || undefined,
+        phone: document.getElementById('svcPhone').value.trim(),
+        amount: Number(document.getElementById('svcAmount').value),
+        pin: document.getElementById('svcPin').value.trim(),
+        idempotencyKey: crypto.randomUUID(),
+      };
+
+      const res = await fetch(`${state.apiBase}/api/services/purchase`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${state.token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      alert(data.status === 'success' ? `Success! Ref: ${data.reference}` : (data.error || 'Purchase failed'));
+      closeModal('serviceModal');
+      await refreshWallet();
+    }
+
+    function addInvoiceItem() {
+      const name = document.getElementById('itemName').value.trim();
+      const qty = Number(document.getElementById('itemQty').value || 1);
+      const price = Number(document.getElementById('itemPrice').value || 0);
+      if (!name || price <= 0) return;
+      state.invoiceItems.push({ name, qty, price, total: qty * price });
+      document.getElementById('itemName').value = '';
+      document.getElementById('itemPrice').value = '';
+      renderInvoiceItems();
+    }
+
+    function renderInvoiceItems() {
+      const tbody = document.getElementById('invoiceItemsBody');
+      let sum = 0;
+      tbody.innerHTML = state.invoiceItems.map(i => {
+        sum += i.total;
+        return `<tr class="border-t"><td class="p-2">${i.name}</td><td class="p-2">${i.qty}</td><td class="p-2">${i.price}</td><td class="p-2 font-semibold">${i.total}</td></tr>`;
+      }).join('');
+      document.getElementById('invoiceTotal').textContent = sum.toFixed(2);
+    }
+
+    async function saveInvoice() {
+      if (!state.token) return openAuthModal();
+      const customerName = document.getElementById('invCustomer').value.trim();
+      const customerPhone = document.getElementById('invPhone').value.trim();
+      const totalAmount = state.invoiceItems.reduce((acc, i) => acc + i.total, 0);
+      if (!customerName || !totalAmount) return alert('Add customer and items first');
+
+      const res = await fetch(`${state.apiBase}/api/invoices`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${state.token}`,
+        },
+        body: JSON.stringify({ customerName, customerPhone, items: state.invoiceItems, totalAmount }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Failed to save invoice');
+      alert(`Invoice saved: ${data.invoice.invoice_number}`);
+      await loadInvoices();
+    }
+
+    async function loadInvoices() {
+      if (!state.token) return;
+      const res = await fetch(`${state.apiBase}/api/invoices`, {
+        headers: { Authorization: `Bearer ${state.token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById('invCount').textContent = (data.invoices || []).length;
+    }
+
+    function shareInvoiceWhatsApp() {
+      const customer = document.getElementById('invCustomer').value.trim() || 'Customer';
+      const phone = document.getElementById('invPhone').value.trim().replace(/\D/g, '');
+      const total = document.getElementById('invoiceTotal').textContent;
+      const lines = state.invoiceItems.map(i => `- ${i.name} x${i.qty} = NGN ${i.total}`).join('%0A');
+      const text = `*FataPay Receipt*%0ACustomer: ${encodeURIComponent(customer)}%0A${lines}%0A*Total: NGN ${total}*`;
+      const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(url, '_blank');
+    }
+
+    renderUser();
+    renderBalance();
+    refreshWallet();
+    loadInvoices();
+  </script>
+</body>
+</html>
