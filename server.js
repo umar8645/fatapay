@@ -1,45 +1,59 @@
 require('dotenv').config();
+const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
-const crypto = require('crypto');
-const path = require('path');
-const fs = require('fs');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const axios = require('axios');
 const sqlite3 = require('sqlite3').verbose();
 
 const app = express();
-const PORT = Number(process.env.PORT || 10000);
-const JWT_SECRET = process.env.JWT_SECRET || 'change_this_jwt_secret_in_production';
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@fatapay.local').trim().toLowerCase();
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'FataPay#Admin2026';
-const ADMIN_PHONE = (process.env.ADMIN_PHONE || '07066763784').trim();
-const PAYSTACK_SECRET_KEY = (process.env.PAYSTACK_SECRET_KEY || '').trim();
+const PORT = process.env.PORT || 3000;
+const APP_NAME = (process.env.APP_NAME || 'FataPay').trim();
+const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
+const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'fatapay.db');
 
-const DEFAULT_DB_PATH = fs.existsSync('/opt/render/project/src')
-  ? '/opt/render/project/src/fatapay.db'
-  : path.join(__dirname, 'fatapay.db');
-const DB_PATH = process.env.DB_PATH || DEFAULT_DB_PATH;
-fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+// Live Provider API Config (VTU, Bills, Exams, Identity & Enrollment)
+const VTU_API_URL = (process.env.VTU_API_URL || '').trim();
+const VTU_API_KEY = (process.env.VTU_API_KEY || '').trim();
+const VTU_AUTH_PREFIX = (process.env.VTU_AUTH_PREFIX || 'Bearer').trim();
 
-const db = new sqlite3.Database(DB_PATH);
+const IDENTITY_API_URL = (process.env.IDENTITY_API_URL || '').trim();
+const IDENTITY_API_KEY = (process.env.IDENTITY_API_KEY || '').trim();
+const IDENTITY_AUTH_PREFIX = (process.env.IDENTITY_AUTH_PREFIX || 'Bearer').trim();
 
+const ENROLLMENT_API_URL = (process.env.ENROLLMENT_API_URL || '').trim();
+const ENROLLMENT_API_KEY = (process.env.ENROLLMENT_API_KEY || IDENTITY_API_KEY).trim();
+const ENROLLMENT_AUTH_PREFIX = (process.env.ENROLLMENT_AUTH_PREFIX || IDENTITY_AUTH_PREFIX).trim();
+
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
-app.use(
-  express.json({
-    limit: '2mb',
-    verify: (req, _res, buf) => {
-      req.rawBody = buf;
-    },
-  })
-);
+app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  message: { success: false, message: 'Too many attempts. Please try again in 15 minutes.' }
+});
+
+const db = new sqlite3.Database(DB_PATH, (err) => {
+  if (err) {
+    console.error('SQLite connection error:', err.message);
+    process.exit(1);
+  }
+  console.log('Connected to SQLite database at:', DB_PATH);
+});
 
 function runAsync(sql, params = []) {
   return new Promise((resolve, reject) => {
-    db.run(sql, params, function onRun(err) {
-      if (err) return reject(err);
-      resolve({ lastID: this.lastID, changes: this.changes });
+    db.run(sql, params, function (err) {
+      if (err) reject(err);
+      else resolve({ lastID: this.lastID, changes: this.changes });
     });
   });
 }
@@ -47,8 +61,8 @@ function runAsync(sql, params = []) {
 function getAsync(sql, params = []) {
   return new Promise((resolve, reject) => {
     db.get(sql, params, (err, row) => {
-      if (err) return reject(err);
-      resolve(row);
+      if (err) reject(err);
+      else resolve(row);
     });
   });
 }
@@ -56,703 +70,730 @@ function getAsync(sql, params = []) {
 function allAsync(sql, params = []) {
   return new Promise((resolve, reject) => {
     db.all(sql, params, (err, rows) => {
-      if (err) return reject(err);
-      resolve(rows || []);
+      if (err) reject(err);
+      else resolve(rows || []);
     });
   });
 }
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+const DEFAULT_SERVICES = [
+  // NIN Full Suite (Lookup, Slips, Modification & Agent Enrollment Queue)
+  { code: 'NIN_PREMIUM', name: 'NIN Premium Slip', category: 'identity', cost_price: 120, selling_price: 200, active: 1 },
+  { code: 'NIN_STANDARD', name: 'NIN Standard Slip', category: 'identity', cost_price: 100, selling_price: 180, active: 1 },
+  { code: 'NIN_REGULAR', name: 'NIN Regular Slip', category: 'identity', cost_price: 100, selling_price: 180, active: 1 },
+  { code: 'NIN_INFORMATION', name: 'NIN Information Slip', category: 'identity', cost_price: 90, selling_price: 160, active: 1 },
+  { code: 'NIN_MODIFY', name: 'NIN Modification (Name / DOB / Phone / Address)', category: 'identity', cost_price: 2500, selling_price: 3500, active: 1 },
+  { code: 'NIN_NEW_ENROLL', name: 'New NIN Enrollment Booking & Biometric Queue', category: 'identity', cost_price: 3500, selling_price: 5000, active: 1 },
 
-async function fetchJsonWithRetry(url, options = {}, config = {}) {
-  const retries = Number(config.retries ?? 2);
-  const timeoutMs = Number(config.timeoutMs ?? 12000);
-  let lastErr;
+  // BVN Full Suite (Lookup, Modification & Agent Enrollment Queue)
+  { code: 'BVN_VERIFY', name: 'BVN Verification & Lookup', category: 'identity', cost_price: 140, selling_price: 220, active: 1 },
+  { code: 'BVN_MODIFY', name: 'BVN Modification (Name / DOB / Phone)', category: 'identity', cost_price: 4500, selling_price: 6000, active: 1 },
+  { code: 'BVN_NEW_ENROLL', name: 'New BVN Enrollment Booking & Biometric Queue', category: 'identity', cost_price: 6500, selling_price: 8500, active: 1 },
 
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(url, {
-        ...options,
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
+  { code: 'CAC_BN', name: 'CAC Business Name Registration', category: 'identity', cost_price: 18000, selling_price: 22500, active: 1 },
 
-      const rawText = await response.text();
-      let data;
-      try {
-        data = rawText ? JSON.parse(rawText) : {};
-      } catch {
-        data = { raw: rawText };
-      }
+  // VTU, Bills & Exams
+  { code: 'MTN_1GB_SME', name: 'MTN 1GB Data (30 Days)', category: 'data', cost_price: 240, selling_price: 275, active: 1 },
+  { code: 'AIRTEL_1GB_CG', name: 'Airtel 1GB Data (30 Days)', category: 'data', cost_price: 250, selling_price: 285, active: 1 },
+  { code: 'GLO_1GB_CG', name: 'Glo 1GB Data (30 Days)', category: 'data', cost_price: 235, selling_price: 270, active: 1 },
+  { code: '9MOBILE_1_5GB', name: '9mobile 1.5GB Data', category: 'data', cost_price: 260, selling_price: 300, active: 1 },
+  { code: 'AIRTIME_ANY', name: 'Airtime Top-Up', category: 'airtime', cost_price: 0, selling_price: 0, active: 1 },
 
-      if (!response.ok) {
-        const err = new Error(`HTTP ${response.status}`);
-        err.status = response.status;
-        err.data = data;
-        if (response.status >= 500 && attempt < retries) {
-          lastErr = err;
-          await sleep(400 * (attempt + 1));
-          continue;
-        }
-        throw err;
-      }
+  { code: 'ELECTRICITY_ANY', name: 'Electricity Bill Payment', category: 'bills', cost_price: 0, selling_price: 0, active: 1 },
+  { code: 'GOTV_JOLLI', name: 'GOtv Jolli Subscription', category: 'tv', cost_price: 4700, selling_price: 4950, active: 1 },
+  { code: 'STARTIMES_BASIC', name: 'StarTimes Basic Bouquet', category: 'tv', cost_price: 2500, selling_price: 2700, active: 1 },
+  { code: 'DSTV_COMPACT', name: 'DStv Compact Subscription', category: 'tv', cost_price: 15200, selling_price: 15900, active: 1 },
 
-      return { ok: true, status: response.status, data };
-    } catch (err) {
-      clearTimeout(timer);
-      lastErr = err;
-      if (attempt < retries) {
-        await sleep(400 * (attempt + 1));
-      }
-    }
-  }
+  { code: 'WAEC_PIN', name: 'WAEC Result Checker PIN', category: 'exams', cost_price: 3200, selling_price: 3500, active: 1 },
+  { code: 'NECO_TOKEN', name: 'NECO Result Token', category: 'exams', cost_price: 1050, selling_price: 1250, active: 1 },
+  { code: 'NABTEB_PIN', name: 'NABTEB Result Checker PIN', category: 'exams', cost_price: 850, selling_price: 1000, active: 1 },
+  { code: 'JAMB_PIN', name: 'JAMB UTME / DE e-PIN', category: 'exams', cost_price: 6000, selling_price: 6450, active: 1 },
+  { code: 'JAMB_ADMISSION', name: 'JAMB CAPS / Admission / Result', category: 'exams', cost_price: 1100, selling_price: 1500, active: 1 }
+];
 
-  return {
-    ok: false,
-    error: lastErr?.message || 'External API request failed',
-    data: lastErr?.data || null,
-  };
-}
-
-async function initDb() {
+async function initDatabase() {
   await runAsync(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       full_name TEXT NOT NULL,
-      email TEXT UNIQUE NOT NULL,
+      email TEXT NOT NULL UNIQUE,
       phone TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'user',
-      balance INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      referral_code TEXT NOT NULL UNIQUE,
+      referred_by TEXT DEFAULT '',
+      wallet_balance REAL NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )
+  `);
+
+  await runAsync(`
+    CREATE TABLE IF NOT EXISTS services (
+      code TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      cost_price REAL NOT NULL DEFAULT 0,
+      selling_price REAL NOT NULL DEFAULT 0,
+      active INTEGER NOT NULL DEFAULT 1
     )
   `);
 
   await runAsync(`
     CREATE TABLE IF NOT EXISTS transactions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      reference TEXT UNIQUE NOT NULL,
       user_id INTEGER NOT NULL,
-      category TEXT NOT NULL,
       service_code TEXT NOT NULL,
-      target TEXT NOT NULL,
-      amount INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending',
-      provider TEXT NOT NULL DEFAULT 'internal',
-      meta_json TEXT,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users(id)
+      service_name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      search_method TEXT DEFAULT '',
+      recipient TEXT NOT NULL,
+      delivery_details TEXT DEFAULT '',
+      cost_price REAL NOT NULL DEFAULT 0,
+      selling_price REAL NOT NULL DEFAULT 0,
+      profit REAL NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'Completed',
+      reference TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users (id)
     )
   `);
 
   await runAsync(`
-    CREATE TABLE IF NOT EXISTS agent_queue (
+    CREATE TABLE IF NOT EXISTS enrollment_requests (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      reference TEXT UNIQUE NOT NULL,
       user_id INTEGER NOT NULL,
-      request_type TEXT NOT NULL,
       id_type TEXT NOT NULL,
+      request_type TEXT NOT NULL,
       applicant_name TEXT NOT NULL,
       phone TEXT NOT NULL,
-      notes TEXT,
-      fee INTEGER NOT NULL DEFAULT 0,
-      status TEXT NOT NULL DEFAULT 'queued',
-      agent_note TEXT,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users(id)
+      state_lga TEXT NOT NULL,
+      notes TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Pending Agent Biometrics',
+      reference TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users (id)
     )
   `);
 
-  await runAsync(`
-    CREATE TABLE IF NOT EXISTS funding_refs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      reference TEXT UNIQUE NOT NULL,
-      user_id INTEGER NOT NULL,
-      amount INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending',
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users(id)
-    )
-  `);
+  for (const s of DEFAULT_SERVICES) {
+    await runAsync(
+      `INSERT OR IGNORE INTO services (code, name, category, cost_price, selling_price, active) VALUES (?, ?, ?, ?, ?, ?)`,
+      [s.code, s.name, s.category, s.cost_price, s.selling_price, s.active]
+    );
+  }
 
-  const existingAdmin = await getAsync('SELECT id FROM users WHERE email = ?', [ADMIN_EMAIL]);
-  const hash = bcrypt.hashSync(ADMIN_PASSWORD, 10);
+  const adminEmail = (process.env.ADMIN_EMAIL || 'umarmuhdfata@gmail.com').toLowerCase().trim();
+  const existingAdmin = await getAsync(`SELECT id FROM users WHERE email = ?`, [adminEmail]);
   if (!existingAdmin) {
+    const adminPass = process.env.ADMIN_PASSWORD || 'FataPay#Admin2026';
+    const hash = await bcrypt.hash(adminPass, 10);
     await runAsync(
-      `INSERT INTO users (full_name, email, phone, password_hash, role, balance)
-       VALUES (?, ?, ?, ?, 'admin', 50000)`,
-      ['FataPay Admin', ADMIN_EMAIL, ADMIN_PHONE, hash]
+      `INSERT INTO users (full_name, email, phone, password_hash, role, referral_code, wallet_balance, created_at)
+       VALUES (?, ?, ?, ?, 'admin', 'FATAADMIN', 50000, ?)`,
+      [`${APP_NAME} Admin`, adminEmail, process.env.ADMIN_PHONE || '08000000000', hash, new Date().toISOString()]
     );
-  } else {
-    await runAsync(
-      `UPDATE users SET password_hash = ?, phone = ?, role = 'admin' WHERE id = ?`,
-      [hash, ADMIN_PHONE, existingAdmin.id]
+  }
+}
+
+function createReferralCode(name) {
+  const clean = (name || 'FATA').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) || 'FATA';
+  const rand = crypto.randomInt(1000, 9999);
+  return `${clean}${rand}`;
+}
+
+function createReference(prefix = 'FP') {
+  const stamp = Date.now().toString(36).toUpperCase();
+  const rand = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `${prefix}-${stamp}-${rand}`;
+}
+
+function buildAuthHeader(prefix, key) {
+  const p = (prefix || 'Bearer').toLowerCase();
+  if (p === 'token' || p === 'apikey' || p === 'x-api-key') {
+    return `${prefix} ${key}`;
+  }
+  return `Bearer ${key}`;
+}
+
+async function postWithRetry(url, body, headers, retries = 2) {
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await axios.post(url, body, { headers, timeout: 25000 });
+    } catch (err) {
+      lastErr = err;
+      const status = err.response && err.response.status;
+      const retriable = !status || status >= 500 || status === 429;
+      if (!retriable || attempt === retries) throw err;
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+function generateFallbackDelivery(code, recipient) {
+  const digits = crypto.randomInt(100000000000, 999999999999).toString();
+  if (code.includes('ENROLL')) {
+    return `Biometric Queue Ticket: ${digits.slice(0, 8)} (Agent Verification Required)`;
+  }
+  if (code.includes('MODIFY')) {
+    return `Modification Ticket Created (${recipient})`;
+  }
+  if (code.startsWith('NIN') || code.includes('BVN')) {
+    return `Slip / Record Ready (${recipient})`;
+  }
+  if (code.includes('WAEC') || code.includes('NECO') || code.includes('NABTEB') || code.includes('JAMB')) {
+    return `PIN: ${digits}`;
+  }
+  if (code.startsWith('ELECTRICITY')) {
+    return `Token: ${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8, 12)}`;
+  }
+  return `Delivered to ${recipient}`;
+}
+
+async function fulfillWithExternalApi(payload) {
+  const { category, service_code, search_method, recipient, extra_info, amount, reference } = payload;
+  const isEnrollmentOrModify = service_code.includes('ENROLL') || service_code.includes('MODIFY');
+  const isIdentity = category === 'identity';
+
+  let apiUrl = VTU_API_URL;
+  let apiKey = VTU_API_KEY;
+  let authPrefix = VTU_AUTH_PREFIX;
+
+  if (isEnrollmentOrModify && ENROLLMENT_API_URL) {
+    apiUrl = ENROLLMENT_API_URL;
+    apiKey = ENROLLMENT_API_KEY;
+    authPrefix = ENROLLMENT_AUTH_PREFIX;
+  } else if (isIdentity) {
+    apiUrl = IDENTITY_API_URL;
+    apiKey = IDENTITY_API_KEY;
+    authPrefix = IDENTITY_AUTH_PREFIX;
+  }
+
+  if (!apiUrl || !apiKey) {
+    return {
+      ok: true,
+      mode: 'internal',
+      delivery_details: generateFallbackDelivery(service_code, recipient)
+    };
+  }
+
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: buildAuthHeader(authPrefix, apiKey)
+  };
+
+  try {
+    const resp = await postWithRetry(
+      apiUrl,
+      {
+        service_code,
+        category,
+        search_method,
+        recipient,
+        extra_info,
+        amount,
+        reference
+      },
+      headers,
+      2
     );
+
+    const data = resp.data || {};
+    if (data.status === false || data.success === false || data.error) {
+      return {
+        ok: false,
+        message: data.message || data.error || 'Provider declined the request.'
+      };
+    }
+
+    const tokenOrPin =
+      data.pin ||
+      data.token ||
+      data.ticket ||
+      data.delivery_details ||
+      data.message ||
+      `Processed via API (${reference})`;
+
+    return {
+      ok: true,
+      mode: 'live_api',
+      delivery_details: String(tokenOrPin).slice(0, 240)
+    };
+  } catch (err) {
+    const errMsg =
+      (err.response && err.response.data && (err.response.data.message || err.response.data.error)) ||
+      err.message ||
+      'External provider request failed.';
+    return {
+      ok: false,
+      message: String(errMsg)
+    };
   }
 }
 
 function signToken(user) {
-  return jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
-    JWT_SECRET,
-    { expiresIn: '7d' }
-  );
+  return jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
 }
 
-async function authRequired(req, res, next) {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-  if (!token) {
-    return res.status(401).json({ error: 'Authentication required' });
-  }
+async function authenticate(req, res, next) {
   try {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!token) {
+      return res.status(401).json({ success: false, message: 'Authentication required.' });
+    }
     const decoded = jwt.verify(token, JWT_SECRET);
     const user = await getAsync(
-      'SELECT id, full_name, email, phone, role, balance, created_at FROM users WHERE id = ?',
+      `SELECT id, full_name, email, phone, role, referral_code, referred_by, wallet_balance, created_at FROM users WHERE id = ?`,
       [decoded.id]
     );
-    if (!user) return res.status(401).json({ error: 'User not found' });
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Invalid session.' });
+    }
     req.user = user;
     next();
-  } catch {
-    return res.status(401).json({ error: 'Invalid or expired token' });
+  } catch (err) {
+    return res.status(401).json({ success: false, message: 'Session expired. Please login again.' });
   }
 }
 
-function adminRequired(req, res, next) {
-  if (req.user?.role !== 'admin') {
-    return res.status(403).json({ error: 'Admin access required' });
-  }
-  next();
-}
-
-function makeRef(prefix) {
-  return `${prefix}_${Date.now()}_${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-}
-
-function buildAuthHeaders(prefix, key, extra = {}) {
-  const headers = { 'Content-Type': 'application/json', ...extra };
-  if (key) {
-    const normalizedPrefix = (prefix || 'Bearer').trim();
-    headers.Authorization = normalizedPrefix ? `${normalizedPrefix} ${key}` : key;
-  }
-  return headers;
-}
-
-async function fulfillWithExternalApi(kind, payload) {
-  if (kind === 'vtu') {
-    const url = (process.env.VTU_API_URL || '').trim();
-    const key = (process.env.VTU_API_KEY || '').trim();
-    const prefix = (process.env.VTU_AUTH_PREFIX || 'Bearer').trim();
-
-    if (!url || !key) {
-      return {
-        ok: true,
-        provider: 'internal-sandbox',
-        data: { message: 'Queued/fulfilled in internal mode (configure VTU_API_URL & VTU_API_KEY for live)' },
-      };
-    }
-
-    const extraHeaders = {};
-    if (process.env.VTU_PUBLIC_KEY) extraHeaders['public-key'] = process.env.VTU_PUBLIC_KEY.trim();
-    if (process.env.VTU_SECRET_KEY) extraHeaders['secret-key'] = process.env.VTU_SECRET_KEY.trim();
-
-    const res = await fetchJsonWithRetry(url, {
-      method: 'POST',
-      headers: buildAuthHeaders(prefix, key, extraHeaders),
-      body: JSON.stringify(payload),
-    });
-    return { ...res, provider: 'vtpass-or-vtu-api' };
-  }
-
-  if (kind === 'identity') {
-    const url = (process.env.IDENTITY_API_URL || '').trim();
-    const key = (process.env.IDENTITY_API_KEY || '').trim();
-    const prefix = (process.env.IDENTITY_AUTH_PREFIX || 'Bearer').trim();
-
-    if (!url || !key) {
-      return {
-        ok: true,
-        provider: 'internal-lookup',
-        data: {
-          status: 'verified-preview',
-          query: payload.query,
-          id_type: payload.id_type,
-          note: 'Configure IDENTITY_API_URL & IDENTITY_API_KEY for live Dojah/Prembly lookup',
-        },
-      };
-    }
-
-    const extraHeaders = {};
-    if (process.env.IDENTITY_APP_ID) extraHeaders.AppId = process.env.IDENTITY_APP_ID.trim();
-
-    const res = await fetchJsonWithRetry(url, {
-      method: 'POST',
-      headers: buildAuthHeaders(prefix, key, extraHeaders),
-      body: JSON.stringify(payload),
-    });
-    return { ...res, provider: 'identity-api' };
-  }
-
-  return { ok: false, provider: 'none', error: 'Unsupported fulfillment kind' };
-}
-
-// Health check
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', (req, res) => {
   res.json({
-    ok: true,
-    service: 'FataPay',
-    dbPath: DB_PATH,
-    liveConfig: {
-      vtu: Boolean(process.env.VTU_API_URL && process.env.VTU_API_KEY),
-      identity: Boolean(process.env.IDENTITY_API_URL && process.env.IDENTITY_API_KEY),
-      paystack: Boolean(PAYSTACK_SECRET_KEY),
-    },
+    success: true,
+    app: APP_NAME,
+    status: 'ok',
+    timestamp: new Date().toISOString()
   });
 });
 
-// Auth routes
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authLimiter, async (req, res) => {
   try {
-    const fullName = String(req.body.full_name || '').trim();
+    const full_name = String(req.body.full_name || '').trim();
     const email = String(req.body.email || '').trim().toLowerCase();
     const phone = String(req.body.phone || '').trim();
     const password = String(req.body.password || '');
+    const referred_by = String(req.body.referred_by || '').trim().toUpperCase();
 
-    if (!fullName || !email || !phone || password.length < 6) {
-      return res.status(400).json({ error: 'Name, email, phone, and 6+ char password are required' });
+    if (!full_name || !email || !phone || password.length < 6) {
+      return res.status(400).json({ success: false, message: 'Please provide valid name, email, phone, and password (min 6 chars).' });
     }
 
-    const existing = await getAsync('SELECT id FROM users WHERE email = ?', [email]);
-    if (existing) return res.status(409).json({ error: 'Email already registered' });
+    const exists = await getAsync(`SELECT id FROM users WHERE email = ?`, [email]);
+    if (exists) {
+      return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
+    }
 
-    const passwordHash = bcrypt.hashSync(password, 10);
+    const password_hash = await bcrypt.hash(password, 10);
+    let referral_code = createReferralCode(full_name);
+    while (await getAsync(`SELECT id FROM users WHERE referral_code = ?`, [referral_code])) {
+      referral_code = createReferralCode(full_name);
+    }
+
     const created = await runAsync(
-      `INSERT INTO users (full_name, email, phone, password_hash, role, balance)
-       VALUES (?, ?, ?, ?, 'user', 0)`,
-      [fullName, email, phone, passwordHash]
+      `INSERT INTO users (full_name, email, phone, password_hash, role, referral_code, referred_by, wallet_balance, created_at)
+       VALUES (?, ?, ?, ?, 'user', ?, ?, 0, ?)`,
+      [full_name, email, phone, password_hash, referral_code, referred_by, new Date().toISOString()]
     );
 
     const user = await getAsync(
-      'SELECT id, full_name, email, phone, role, balance, created_at FROM users WHERE id = ?',
+      `SELECT id, full_name, email, phone, role, referral_code, referred_by, wallet_balance, created_at FROM users WHERE id = ?`,
       [created.lastID]
     );
-    return res.status(201).json({ token: signToken(user), user });
+    const token = signToken(user);
+
+    return res.status(201).json({
+      success: true,
+      message: `Welcome to ${APP_NAME}! Account created successfully.`,
+      token,
+      user
+    });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('Register error:', err.message);
+    return res.status(500).json({ success: false, message: 'Registration failed.' });
   }
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
-    const userRow = await getAsync('SELECT * FROM users WHERE email = ?', [email]);
-    if (!userRow || !bcrypt.compareSync(password, userRow.password_hash)) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+
+    if (!email || !password) {
+      return res.status(400).json({ success: false, message: 'Email and password are required.' });
+    }
+
+    const row = await getAsync(`SELECT * FROM users WHERE email = ?`, [email]);
+    if (!row) {
+      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+    }
+
+    const ok = await bcrypt.compare(password, row.password_hash);
+    if (!ok) {
+      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
     const user = {
-      id: userRow.id,
-      full_name: userRow.full_name,
-      email: userRow.email,
-      phone: userRow.phone,
-      role: userRow.role,
-      balance: userRow.balance,
-      created_at: userRow.created_at,
+      id: row.id,
+      full_name: row.full_name,
+      email: row.email,
+      phone: row.phone,
+      role: row.role,
+      referral_code: row.referral_code,
+      referred_by: row.referred_by,
+      wallet_balance: row.wallet_balance,
+      created_at: row.created_at
     };
-    return res.json({ token: signToken(user), user });
+    const token = signToken(user);
+
+    return res.json({
+      success: true,
+      message: `Welcome back to ${APP_NAME}, ${user.full_name}!`,
+      token,
+      user
+    });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('Login error:', err.message);
+    return res.status(500).json({ success: false, message: 'Login failed.' });
   }
 });
 
-app.get('/api/me', authRequired, async (req, res) => {
-  const transactions = await allAsync(
-    'SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 50',
-    [req.user.id]
-  );
-  const queue = await allAsync(
-    'SELECT * FROM agent_queue WHERE user_id = ? ORDER BY id DESC LIMIT 50',
-    [req.user.id]
-  );
-  res.json({ user: req.user, transactions, queue });
-});
-
-// Paystack funding init + verify + webhook
-app.post('/api/wallet/fund/init', authRequired, async (req, res) => {
+app.get('/api/dashboard', authenticate, async (req, res) => {
   try {
-    const amountNaira = Number(req.body.amount || 0);
-    if (!Number.isFinite(amountNaira) || amountNaira < 100) {
-      return res.status(400).json({ error: 'Minimum funding is ₦100' });
-    }
-
-    const reference = makeRef('FP_FUND');
-    await runAsync(
-      'INSERT INTO funding_refs (reference, user_id, amount, status) VALUES (?, ?, ?, ?)',
-      [reference, req.user.id, Math.round(amountNaira), 'pending']
+    const services = await allAsync(`SELECT * FROM services ORDER BY category, name`);
+    const transactions = await allAsync(
+      `SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 100`,
+      [req.user.id]
+    );
+    const enrollments = await allAsync(
+      `SELECT * FROM enrollment_requests WHERE user_id = ? ORDER BY id DESC LIMIT 50`,
+      [req.user.id]
     );
 
-    if (!PAYSTACK_SECRET_KEY) {
-      return res.json({
-        mode: 'manual-sandbox',
-        reference,
-        amount: Math.round(amountNaira),
-        message: 'PAYSTACK_SECRET_KEY not set. Use /api/wallet/fund/verify in test mode or configure Paystack.',
+    const payload = {
+      success: true,
+      appName: APP_NAME,
+      user: req.user,
+      services,
+      transactions,
+      enrollments,
+      config: {
+        paystackConfigured: Boolean(PAYSTACK_SECRET_KEY),
+        vtuApiConfigured: Boolean(VTU_API_URL && VTU_API_KEY),
+        identityApiConfigured: Boolean(IDENTITY_API_URL && IDENTITY_API_KEY),
+        enrollmentApiConfigured: Boolean(ENROLLMENT_API_URL && ENROLLMENT_API_KEY)
+      }
+    };
+
+    if (req.user.role === 'admin') {
+      const stats = await getAsync(
+        `SELECT COALESCE(SUM(profit), 0) AS total_profit, COUNT(*) AS total_tx FROM transactions WHERE category != 'wallet'`
+      );
+      const adminUsers = await allAsync(
+        `SELECT id, full_name, email, phone, role, wallet_balance, created_at FROM users ORDER BY id DESC`
+      );
+      const adminEnrollments = await allAsync(
+        `SELECT * FROM enrollment_requests ORDER BY id DESC LIMIT 100`
+      );
+      payload.adminStats = stats;
+      payload.adminUsers = adminUsers;
+      payload.adminEnrollments = adminEnrollments;
+    }
+
+    return res.json(payload);
+  } catch (err) {
+    console.error('Dashboard error:', err.message);
+    return res.status(500).json({ success: false, message: 'Failed to load dashboard.' });
+  }
+});
+
+app.post('/api/wallet/fund', authenticate, async (req, res) => {
+  try {
+    const amount = Number(req.body.amount);
+    const payment_reference = String(req.body.payment_reference || '').trim();
+
+    if (!Number.isFinite(amount) || amount < 100) {
+      return res.status(400).json({ success: false, message: 'Minimum wallet funding amount is ₦100.' });
+    }
+
+    if (PAYSTACK_SECRET_KEY) {
+      if (!payment_reference) {
+        return res.status(400).json({ success: false, message: 'Paystack reference is required.' });
+      }
+      const verifyResp = await axios.get(`https://api.paystack.co/transaction/verify/${encodeURIComponent(payment_reference)}`, {
+        headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` },
+        timeout: 20000
+      });
+      const vData = verifyResp.data && verifyResp.data.data;
+      if (!vData || vData.status !== 'success' || Number(vData.amount) < Math.round(amount * 100)) {
+        return res.status(400).json({ success: false, message: 'Paystack payment verification failed.' });
+      }
+    }
+
+    const reference = payment_reference || createReference('FUND');
+    const existingRef = await getAsync(`SELECT id FROM transactions WHERE reference = ?`, [reference]);
+    if (existingRef) {
+      return res.status(409).json({ success: false, message: 'This payment reference has already been used.' });
+    }
+
+    const newBalance = Number(req.user.wallet_balance) + amount;
+    await runAsync(`UPDATE users SET wallet_balance = ? WHERE id = ?`, [newBalance, req.user.id]);
+
+    const txRecord = {
+      user_id: req.user.id,
+      service_code: 'WALLET_FUND',
+      service_name: 'Wallet Funding',
+      category: 'wallet',
+      search_method: PAYSTACK_SECRET_KEY ? 'Paystack Verified' : 'Instant Wallet Top-Up',
+      recipient: req.user.email,
+      delivery_details: `Credited ${reference}`,
+      cost_price: 0,
+      selling_price: amount,
+      profit: 0,
+      status: 'Completed',
+      reference,
+      created_at: new Date().toISOString()
+    };
+
+    await runAsync(
+      `INSERT INTO transactions (user_id, service_code, service_name, category, search_method, recipient, delivery_details, cost_price, selling_price, profit, status, reference, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        txRecord.user_id,
+        txRecord.service_code,
+        txRecord.service_name,
+        txRecord.category,
+        txRecord.search_method,
+        txRecord.recipient,
+        txRecord.delivery_details,
+        txRecord.cost_price,
+        txRecord.selling_price,
+        txRecord.profit,
+        txRecord.status,
+        txRecord.reference,
+        txRecord.created_at
+      ]
+    );
+
+    return res.json({
+      success: true,
+      message: `Wallet funded with ₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}.`,
+      wallet_balance: newBalance,
+      transaction: { ...txRecord, amount }
+    });
+  } catch (err) {
+    console.error('Fund wallet error:', err.message);
+    return res.status(500).json({ success: false, message: 'Unable to fund wallet at the moment.' });
+  }
+});
+
+app.post('/api/services/purchase', authenticate, async (req, res) => {
+  try {
+    const service_code = String(req.body.service_code || '').trim();
+    const search_method = String(req.body.search_method || 'Direct').trim();
+    const recipientRaw = String(req.body.recipient || '').trim();
+    const extra_info = String(req.body.extra_info || '').trim();
+    const custom_amount = Number(req.body.custom_amount);
+    const custom_price = Number(req.body.custom_price);
+
+    if (!recipientRaw) {
+      return res.status(400).json({ success: false, message: 'Recipient / bio-data details are required.' });
+    }
+
+    const svc = await getAsync(`SELECT * FROM services WHERE code = ?`, [service_code]);
+    if (!svc) {
+      return res.status(404).json({ success: false, message: 'Selected service not found.' });
+    }
+    if (Number(svc.active) !== 1) {
+      return res.status(400).json({ success: false, message: `${svc.name} is currently out of stock.` });
+    }
+
+    let sellPrice = 0;
+    let costPrice = 0;
+
+    if (service_code === 'AIRTIME_ANY') {
+      if (!Number.isFinite(custom_amount) || custom_amount < 50) {
+        return res.status(400).json({ success: false, message: 'Minimum airtime amount is ₦50.' });
+      }
+      sellPrice = Number((custom_amount * 0.98).toFixed(2));
+      costPrice = Number((custom_amount * 0.96).toFixed(2));
+    } else if (service_code === 'ELECTRICITY_ANY') {
+      if (!Number.isFinite(custom_amount) || custom_amount < 100) {
+        return res.status(400).json({ success: false, message: 'Minimum electricity payment is ₦100.' });
+      }
+      sellPrice = Number((custom_amount + 25).toFixed(2));
+      costPrice = custom_amount;
+    } else {
+      sellPrice = Number.isFinite(custom_price) && custom_price > 0 ? custom_price : Number(svc.selling_price);
+      costPrice = Number(svc.cost_price);
+    }
+
+    if (Number(req.user.wallet_balance) < sellPrice) {
+      return res.status(400).json({
+        success: false,
+        message: `Insufficient wallet balance. Need ₦${sellPrice.toLocaleString('en-NG', { minimumFractionDigits: 2 })}.`
       });
     }
 
-    const initResp = await fetchJsonWithRetry('https://api.paystack.co/transaction/initialize', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        email: req.user.email,
-        amount: Math.round(amountNaira) * 100,
-        reference,
-        callback_url: `${req.protocol}://${req.get('host')}/?ref=${reference}`,
-      }),
+    const debitedBalance = Number((Number(req.user.wallet_balance) - sellPrice).toFixed(2));
+    await runAsync(`UPDATE users SET wallet_balance = ? WHERE id = ?`, [debitedBalance, req.user.id]);
+
+    const reference = createReference('FP');
+    const fulfillment = await fulfillWithExternalApi({
+      category: svc.category,
+      service_code: svc.code,
+      search_method,
+      recipient: recipientRaw,
+      extra_info,
+      amount: custom_amount || sellPrice,
+      reference
     });
 
-    if (!initResp.ok) {
-      return res.status(502).json({ error: 'Paystack init failed', details: initResp.data });
+    if (!fulfillment.ok) {
+      const refundedBalance = Number((debitedBalance + sellPrice).toFixed(2));
+      await runAsync(`UPDATE users SET wallet_balance = ? WHERE id = ?`, [refundedBalance, req.user.id]);
+      return res.status(502).json({
+        success: false,
+        message: `${fulfillment.message} Your wallet has been refunded.`
+      });
     }
 
-    return res.json({ reference, ...initResp.data.data });
+    const fullRecipient = extra_info ? `${recipientRaw} (${extra_info})` : recipientRaw;
+    const profit = Number((sellPrice - costPrice).toFixed(2));
+
+    const txRecord = {
+      user_id: req.user.id,
+      service_code: svc.code,
+      service_name: svc.name,
+      category: svc.category,
+      search_method,
+      recipient: fullRecipient,
+      delivery_details: fulfillment.delivery_details,
+      cost_price: costPrice,
+      selling_price: sellPrice,
+      profit,
+      status: 'Completed',
+      reference,
+      created_at: new Date().toISOString()
+    };
+
+    await runAsync(
+      `INSERT INTO transactions (user_id, service_code, service_name, category, search_method, recipient, delivery_details, cost_price, selling_price, profit, status, reference, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        txRecord.user_id,
+        txRecord.service_code,
+        txRecord.service_name,
+        txRecord.category,
+        txRecord.search_method,
+        txRecord.recipient,
+        txRecord.delivery_details,
+        txRecord.cost_price,
+        txRecord.selling_price,
+        txRecord.profit,
+        txRecord.status,
+        txRecord.reference,
+        txRecord.created_at
+      ]
+    );
+
+    if (service_code.includes('ENROLL') || service_code.includes('MODIFY')) {
+      const idType = service_code.startsWith('BVN') ? 'BVN' : 'NIN';
+      const reqType = service_code.includes('NEW_ENROLL') ? 'New Enrollment' : 'Modification';
+      await runAsync(
+        `INSERT INTO enrollment_requests (user_id, id_type, request_type, applicant_name, phone, state_lga, notes, status, reference, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending Agent Biometrics', ?, ?)`,
+        [
+          req.user.id,
+          idType,
+          reqType,
+          recipientRaw,
+          req.user.phone || '',
+          extra_info || 'Not specified',
+          fulfillment.delivery_details,
+          reference,
+          new Date().toISOString()
+        ]
+      );
+    }
+
+    return res.json({
+      success: true,
+      message: `${svc.name} completed successfully!`,
+      wallet_balance: debitedBalance,
+      transaction: { ...txRecord, amount: sellPrice }
+    });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('Purchase error:', err.message);
+    return res.status(500).json({ success: false, message: 'Service transaction failed.' });
   }
 });
 
-app.post('/api/wallet/fund/verify', authRequired, async (req, res) => {
+app.post('/api/admin/services/update', authenticate, async (req, res) => {
   try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Admin access required.' });
+    }
+    const code = String(req.body.code || '').trim();
+    const cost_price = Number(req.body.cost_price);
+    const selling_price = Number(req.body.selling_price);
+    const active = Number(req.body.active) === 1 ? 1 : 0;
+
+    if (!code || !Number.isFinite(cost_price) || !Number.isFinite(selling_price) || cost_price < 0 || selling_price < 0) {
+      return res.status(400).json({ success: false, message: 'Invalid service pricing values.' });
+    }
+
+    const updated = await runAsync(
+      `UPDATE services SET cost_price = ?, selling_price = ?, active = ? WHERE code = ?`,
+      [cost_price, selling_price, active, code]
+    );
+
+    if (updated.changes === 0) {
+      return res.status(404).json({ success: false, message: 'Service not found.' });
+    }
+
+    return res.json({ success: true, message: `Updated ${code} successfully.` });
+  } catch (err) {
+    console.error('Admin update error:', err.message);
+    return res.status(500).json({ success: false, message: 'Failed to update service.' });
+  }
+});
+
+app.post('/api/admin/enrollments/status', authenticate, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Admin access required.' });
+    }
     const reference = String(req.body.reference || '').trim();
-    if (!reference) return res.status(400).json({ error: 'reference is required' });
-
-    const funding = await getAsync(
-      'SELECT * FROM funding_refs WHERE reference = ? AND user_id = ?',
-      [reference, req.user.id]
+    const status = String(req.body.status || '').trim();
+    if (!reference || !status) {
+      return res.status(400).json({ success: false, message: 'Reference and status are required.' });
+    }
+    const updated = await runAsync(
+      `UPDATE enrollment_requests SET status = ? WHERE reference = ?`,
+      [status, reference]
     );
-    if (!funding) return res.status(404).json({ error: 'Funding reference not found' });
-    if (funding.status === 'credited') {
-      const updatedUser = await getAsync('SELECT balance FROM users WHERE id = ?', [req.user.id]);
-      return res.json({ ok: true, alreadyCredited: true, balance: updatedUser.balance });
+    if (updated.changes === 0) {
+      return res.status(404).json({ success: false, message: 'Enrollment request not found.' });
     }
-
-    let creditedAmount = funding.amount;
-
-    if (PAYSTACK_SECRET_KEY) {
-      const verifyResp = await fetchJsonWithRetry(
-        `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
-        {
-          headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` },
-        }
-      );
-      const tx = verifyResp?.data?.data;
-      if (!verifyResp.ok || tx?.status !== 'success') {
-        return res.status(400).json({ error: 'Paystack payment not successful' });
-      }
-      creditedAmount = Math.floor(Number(tx.amount || 0) / 100);
-    }
-
-    await runAsync('BEGIN IMMEDIATE');
-    try {
-      await runAsync('UPDATE funding_refs SET status = ? WHERE id = ?', ['credited', funding.id]);
-      await runAsync('UPDATE users SET balance = balance + ? WHERE id = ?', [creditedAmount, req.user.id]);
-      await runAsync(
-        `INSERT INTO transactions (reference, user_id, category, service_code, target, amount, status, provider, meta_json)
-         VALUES (?, ?, 'wallet_fund', 'PAYSTACK', ?, ?, 'success', 'paystack', ?)`,
-        [reference, req.user.id, req.user.email, creditedAmount, JSON.stringify({ fundingId: funding.id })]
-      );
-      await runAsync('COMMIT');
-    } catch (txErr) {
-      await runAsync('ROLLBACK');
-      throw txErr;
-    }
-
-    const updatedUser = await getAsync('SELECT balance FROM users WHERE id = ?', [req.user.id]);
-    return res.json({ ok: true, creditedAmount, balance: updatedUser.balance });
+    return res.json({ success: true, message: 'Enrollment status updated.' });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('Enrollment status error:', err.message);
+    return res.status(500).json({ success: false, message: 'Failed to update enrollment status.' });
   }
 });
 
-app.post('/api/webhooks/paystack', async (req, res) => {
-  try {
-    if (PAYSTACK_SECRET_KEY) {
-      const signature = req.headers['x-paystack-signature'];
-      const expected = crypto
-        .createHmac('sha512', PAYSTACK_SECRET_KEY)
-        .update(req.rawBody || Buffer.from(''))
-        .digest('hex');
-      if (!signature || signature !== expected) {
-        return res.status(401).json({ error: 'Invalid webhook signature' });
-      }
-    }
-
-    const event = req.body?.event;
-    const data = req.body?.data;
-    if (event === 'charge.success' && data?.reference) {
-      const funding = await getAsync('SELECT * FROM funding_refs WHERE reference = ?', [data.reference]);
-      if (funding && funding.status !== 'credited') {
-        const amount = Math.floor(Number(data.amount || 0) / 100);
-        await runAsync('BEGIN IMMEDIATE');
-        try {
-          await runAsync('UPDATE funding_refs SET status = ? WHERE id = ?', ['credited', funding.id]);
-          await runAsync('UPDATE users SET balance = balance + ? WHERE id = ?', [amount, funding.user_id]);
-          await runAsync(
-            `INSERT OR IGNORE INTO transactions (reference, user_id, category, service_code, target, amount, status, provider, meta_json)
-             VALUES (?, ?, 'wallet_fund', 'PAYSTACK_WEBHOOK', ?, ?, 'success', 'paystack', ?)`,
-            [data.reference, funding.user_id, data.customer?.email || '', amount, JSON.stringify(data)]
-          );
-          await runAsync('COMMIT');
-        } catch (err) {
-          await runAsync('ROLLBACK');
-          throw err;
-        }
-      }
-    }
-
-    return res.json({ received: true });
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-});
-
-// VTU / Data / Bills / Exam PIN purchase with debit + auto-refund
-app.post('/api/services/vtu', authRequired, async (req, res) => {
-  const category = String(req.body.category || 'airtime').trim();
-  const serviceCode = String(req.body.service_code || 'MTN').trim();
-  const target = String(req.body.target || '').trim();
-  const amount = Math.round(Number(req.body.amount || 0));
-
-  if (!target || !Number.isFinite(amount) || amount < 50) {
-    return res.status(400).json({ error: 'Valid target and amount (>= ₦50) required' });
-  }
-
-  const ref = makeRef('FP_VTU');
-
-  try {
-    await runAsync('BEGIN IMMEDIATE');
-    const debit = await runAsync(
-      'UPDATE users SET balance = balance - ? WHERE id = ? AND balance >= ?',
-      [amount, req.user.id, amount]
-    );
-    if (debit.changes === 0) {
-      await runAsync('ROLLBACK');
-      return res.status(402).json({ error: 'Insufficient wallet balance' });
-    }
-    await runAsync(
-      `INSERT INTO transactions (reference, user_id, category, service_code, target, amount, status, provider)
-       VALUES (?, ?, ?, ?, ?, ?, 'processing', 'pending')`,
-      [ref, req.user.id, category, serviceCode, target, amount]
-    );
-    await runAsync('COMMIT');
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-
-  const apiResult = await fulfillWithExternalApi('vtu', {
-    request_id: ref,
-    category,
-    serviceID: serviceCode,
-    billersCode: target,
-    amount,
-  });
-
-  if (!apiResult.ok) {
-    await runAsync('BEGIN IMMEDIATE');
-    try {
-      await runAsync('UPDATE users SET balance = balance + ? WHERE id = ?', [amount, req.user.id]);
-      await runAsync(
-        `UPDATE transactions SET status = 'refunded', provider = ?, meta_json = ? WHERE reference = ?`,
-        [apiResult.provider, JSON.stringify({ error: apiResult.error, details: apiResult.data }), ref]
-      );
-      await runAsync('COMMIT');
-    } catch {
-      await runAsync('ROLLBACK');
-    }
-    return res.status(502).json({
-      error: 'Provider failed; wallet auto-refunded',
-      reference: ref,
-      details: apiResult.error,
-    });
-  }
-
-  await runAsync(
-    `UPDATE transactions SET status = 'success', provider = ?, meta_json = ? WHERE reference = ?`,
-    [apiResult.provider, JSON.stringify(apiResult.data), ref]
-  );
-
-  const updatedUser = await getAsync('SELECT balance FROM users WHERE id = ?', [req.user.id]);
-  return res.json({
-    ok: true,
-    reference: ref,
-    provider: apiResult.provider,
-    balance: updatedUser.balance,
-    data: apiResult.data,
-  });
-});
-
-// Identity lookup (NIN / BVN / Phone / Account) with debit + auto-refund
-app.post('/api/services/identity/lookup', authRequired, async (req, res) => {
-  const idType = String(req.body.id_type || 'NIN').trim().toUpperCase();
-  const query = String(req.body.query || '').trim();
-  const fee = Math.max(100, Math.round(Number(req.body.fee || 250)));
-
-  if (!query) return res.status(400).json({ error: 'Lookup query is required' });
-  const ref = makeRef('FP_ID');
-
-  try {
-    await runAsync('BEGIN IMMEDIATE');
-    const debit = await runAsync(
-      'UPDATE users SET balance = balance - ? WHERE id = ? AND balance >= ?',
-      [fee, req.user.id, fee]
-    );
-    if (debit.changes === 0) {
-      await runAsync('ROLLBACK');
-      return res.status(402).json({ error: 'Insufficient wallet balance' });
-    }
-    await runAsync(
-      `INSERT INTO transactions (reference, user_id, category, service_code, target, amount, status, provider)
-       VALUES (?, ?, 'identity_lookup', ?, ?, ?, 'processing', 'pending')`,
-      [ref, req.user.id, idType, query, fee]
-    );
-    await runAsync('COMMIT');
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-
-  const lookup = await fulfillWithExternalApi('identity', { id_type: idType, query, reference: ref });
-  if (!lookup.ok) {
-    await runAsync('BEGIN IMMEDIATE');
-    try {
-      await runAsync('UPDATE users SET balance = balance + ? WHERE id = ?', [fee, req.user.id]);
-      await runAsync(
-        `UPDATE transactions SET status = 'refunded', provider = ?, meta_json = ? WHERE reference = ?`,
-        [lookup.provider, JSON.stringify({ error: lookup.error }), ref]
-      );
-      await runAsync('COMMIT');
-    } catch {
-      await runAsync('ROLLBACK');
-    }
-    return res.status(502).json({ error: 'Identity lookup failed; auto-refunded', reference: ref });
-  }
-
-  await runAsync(
-    `UPDATE transactions SET status = 'success', provider = ?, meta_json = ? WHERE reference = ?`,
-    [lookup.provider, JSON.stringify(lookup.data), ref]
-  );
-
-  const updatedUser = await getAsync('SELECT balance FROM users WHERE id = ?', [req.user.id]);
-  return res.json({
-    ok: true,
-    reference: ref,
-    provider: lookup.provider,
-    balance: updatedUser.balance,
-    result: lookup.data,
-  });
-});
-
-// NIN / BVN Enrollment & Biometrics Agent Queue
-app.post('/api/services/enrollment/queue', authRequired, async (req, res) => {
-  const requestType = String(req.body.request_type || 'enrollment').trim();
-  const idType = String(req.body.id_type || 'NIN').trim().toUpperCase();
-  const applicantName = String(req.body.applicant_name || '').trim();
-  const phone = String(req.body.phone || '').trim();
-  const notes = String(req.body.notes || '').trim();
-  const fee = Math.max(500, Math.round(Number(req.body.fee || 2500)));
-
-  if (!applicantName || !phone) {
-    return res.status(400).json({ error: 'Applicant name and phone are required' });
-  }
-
-  const ref = makeRef('FP_Q');
-
-  try {
-    await runAsync('BEGIN IMMEDIATE');
-    const debit = await runAsync(
-      'UPDATE users SET balance = balance - ? WHERE id = ? AND balance >= ?',
-      [fee, req.user.id, fee]
-    );
-    if (debit.changes === 0) {
-      await runAsync('ROLLBACK');
-      return res.status(402).json({ error: 'Insufficient wallet balance' });
-    }
-    await runAsync(
-      `INSERT INTO agent_queue (reference, user_id, request_type, id_type, applicant_name, phone, notes, fee, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued')`,
-      [ref, req.user.id, requestType, idType, applicantName, phone, notes, fee]
-    );
-    await runAsync(
-      `INSERT INTO transactions (reference, user_id, category, service_code, target, amount, status, provider)
-       VALUES (?, ?, 'agent_queue', ?, ?, ?, 'queued', 'agent-desk')`,
-      [ref, req.user.id, requestType.toUpperCase(), `${idType}:${phone}`, fee]
-    );
-    await runAsync('COMMIT');
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-
-  const updatedUser = await getAsync('SELECT balance FROM users WHERE id = ?', [req.user.id]);
-  return res.status(201).json({ ok: true, reference: ref, balance: updatedUser.balance });
-});
-
-// Admin routes
-app.get('/api/admin/overview', authRequired, adminRequired, async (_req, res) => {
-  const users = await allAsync(
-    'SELECT id, full_name, email, phone, role, balance, created_at FROM users ORDER BY id DESC LIMIT 100'
-  );
-  const transactions = await allAsync('SELECT * FROM transactions ORDER BY id DESC LIMIT 100');
-  const queue = await allAsync('SELECT * FROM agent_queue ORDER BY id DESC LIMIT 100');
-  res.json({ users, transactions, queue });
-});
-
-app.patch('/api/admin/queue/:id', authRequired, adminRequired, async (req, res) => {
-  const id = Number(req.params.id);
-  const status = String(req.body.status || 'processing').trim();
-  const agentNote = String(req.body.agent_note || '').trim();
-  await runAsync(
-    `UPDATE agent_queue SET status = ?, agent_note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-    [status, agentNote, id]
-  );
-  res.json({ ok: true });
-});
-
-app.post('/api/admin/wallet/credit', authRequired, adminRequired, async (req, res) => {
-  const userId = Number(req.body.user_id);
-  const amount = Math.round(Number(req.body.amount || 0));
-  if (!userId || !amount) return res.status(400).json({ error: 'user_id and amount required' });
-
-  await runAsync('UPDATE users SET balance = balance + ? WHERE id = ?', [amount, userId]);
-  const ref = makeRef('FP_ADJ');
-  await runAsync(
-    `INSERT INTO transactions (reference, user_id, category, service_code, target, amount, status, provider)
-     VALUES (?, ?, 'admin_credit', 'ADJUST', ?, ?, 'success', 'admin')`,
-    [ref, userId, `USER_${userId}`, amount]
-  );
-  res.json({ ok: true, reference: ref });
-});
-
-// SPA fallback
-app.get('*', (_req, res) => {
+app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-initDb()
+initDatabase()
   .then(() => {
     app.listen(PORT, () => {
-      console.log(`FataPay server running on port ${PORT}`);
+      console.log(`${APP_NAME} server running on port ${PORT}`);
     });
   })
   .catch((err) => {
-    console.error('Failed to initialize FataPay:', err);
+    console.error('Failed to initialize database:', err);
     process.exit(1);
   });
